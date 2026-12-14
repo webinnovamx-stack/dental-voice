@@ -43,6 +43,7 @@
       border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
     }
     .btn-primary:hover { background: #1e293b; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
     #app-container { display: none; height: 100vh; grid-template-columns: 280px 1fr; }
     .sidebar {
@@ -113,28 +114,46 @@
       padding: 0 10px; cursor: pointer; font-size: 14px; color: var(--muted);
     }
 
+    /* ODONTOGRAMA VISUAL ANATÓMICO (MITAD ARRIBA / MITAD ABAJO) */
     .odontograma-box { text-align: center; overflow-x: auto; padding: 10px 0; }
-    .arch-row { display: flex; justify-content: center; gap: 18px; margin-bottom: 14px; }
-    .quadrant { display: flex; gap: 6px; }
+    .arch-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; }
+    .arch-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; flex-wrap: nowrap; }
+    .arch-divider { width: 14px; border-left: 2px dashed #cbd5e1; margin: 0 4px; }
     .tooth {
-      width: 36px; height: 48px; border: 1px solid var(--border); border-radius: 6px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; font-size: 11px; font-weight: 600; background: white;
+      width: 38px; padding: 6px 2px; border: 1px solid var(--border); border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      cursor: pointer; background: white; transition: 0.2s; user-select: none;
     }
-    .tooth-icon { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1; margin-top: 4px; }
-    .tooth[data-status="caries"] .tooth-icon { background: #ef4444; border-color: #b91c1c; }
-    .tooth[data-status="resina"] .tooth-icon { background: #3b82f6; border-color: #1d4ed8; }
-    .tooth[data-status="ausente"] { opacity: 0.35; text-decoration: line-through; }
-    .tooth[data-status="endodoncia"] .tooth-icon { background: #f59e0b; border-color: #b45309; }
-    .tooth[data-status="corona"] .tooth-icon { background: #10b981; border-color: #047857; }
-    .legend { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 12px; flex-wrap: wrap; }
+    .tooth:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .tooth-num { font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .tooth-svg { width: 24px; height: 32px; transition: 0.25s; }
+    .tooth-svg path { fill: #f8fafc; stroke: #94a3b8; stroke-width: 2.2; transition: 0.25s; }
+
+    /* Estados visuales coloreando todo el diente */
+    .tooth[data-status="caries"] { border-color: #ef4444; background: #fef2f2; }
+    .tooth[data-status="caries"] .tooth-svg path { fill: #ef4444; stroke: #991b1b; }
+
+    .tooth[data-status="resina"] { border-color: #3b82f6; background: #eff6ff; }
+    .tooth[data-status="resina"] .tooth-svg path { fill: #3b82f6; stroke: #1e40af; }
+
+    .tooth[data-status="endodoncia"] { border-color: #f59e0b; background: #fffbeb; }
+    .tooth[data-status="endodoncia"] .tooth-svg path { fill: #f59e0b; stroke: #92400e; }
+
+    .tooth[data-status="corona"] { border-color: #10b981; background: #ecfdf5; }
+    .tooth[data-status="corona"] .tooth-svg path { fill: #10b981; stroke: #065f46; }
+
+    .tooth[data-status="ausente"] { opacity: 0.35; background: #f1f5f9; }
+    .tooth[data-status="ausente"] .tooth-num { text-decoration: line-through; }
+    .tooth[data-status="ausente"] .tooth-svg path { fill: #cbd5e1; stroke: #64748b; }
+
+    .legend { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 14px; flex-wrap: wrap; }
     .legend span { display: flex; align-items: center; gap: 5px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
-    .actions-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-bottom: 40px; }
+    .actions-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-bottom: 40px; align-items: center; }
     .btn-drive {
-      padding: 12px 18px; border-radius: 8px; border: 1px solid var(--border);
-      background: white; color: var(--text); font-size: 13px; text-decoration: none; display: none;
+      padding: 12px 18px; border-radius: 8px; border: 1px solid var(--accent);
+      background: var(--accent-soft); color: var(--accent); font-weight: 500; font-size: 13px; text-decoration: none; display: none;
     }
   </style>
 </head>
@@ -178,7 +197,7 @@
           <div class="orb" id="voice-orb"></div>
           <div>
             <div class="voice-text" id="voice-feedback">Asistente en espera. Activa el modo manos libres.</div>
-            <div class="voice-hint">Di el campo (ej. <b>"Nombre"</b>, <b>"Alergias"</b>, <b>"Diagnóstico"</b>, <b>"Diente 46 caries"</b>, <b>"Siguiente"</b> o <b>"Guardar"</b>)</div>
+            <div class="voice-hint">Di el campo (ej. <b>"Nombre"</b>, <b>"Alergias"</b>, <b>"Guarda diente 2"</b>, <b>"Guarda diente 14 resina"</b> o <b>"Guardar"</b>)</div>
           </div>
         </div>
         <button class="btn-voice-toggle" id="btn-siri" onclick="toggleSiriMode()">🎙️ Activar Modo Voz</button>
@@ -312,15 +331,15 @@
       </div>
 
       <div class="section-card">
-        <div class="section-title">4. Odontograma (Clic o di "Diente 46 caries")</div>
+        <div class="section-title">4. Odontograma Visual (Clic o di "Guarda diente 2" / "Guarda diente 14 resina")</div>
         <div class="odontograma-box" id="odontograma-container"></div>
         <div class="legend">
           <span><i class="dot" style="background:#cbd5e1"></i> Sano</span>
-          <span><i class="dot" style="background:#ef4444"></i> Caries</span>
+          <span><i class="dot" style="background:#ef4444"></i> Caries (Por defecto)</span>
           <span><i class="dot" style="background:#3b82f6"></i> Resina</span>
           <span><i class="dot" style="background:#f59e0b"></i> Endodoncia</span>
           <span><i class="dot" style="background:#10b981"></i> Corona</span>
-          <span><i class="dot" style="background:#000; opacity:0.3"></i> Ausente</span>
+          <span><i class="dot" style="background:#64748b; opacity:0.4"></i> Ausente</span>
         </div>
       </div>
 
@@ -361,14 +380,14 @@
       </div>
 
       <div class="actions-footer">
-        <a id="btn-open-drive" href="#" target="_blank" class="btn-drive">📁 Abrir Carpeta en Google Drive</a>
-        <button class="btn-primary" style="width:auto; padding: 12px 28px;" onclick="guardarDatos()">💾 Guardar Expediente NOM</button>
+        <a id="btn-open-drive" href="#" target="_blank" class="btn-drive">📁 Abrir Carpeta PDF en Drive</a>
+        <a id="btn-open-pdf" href="#" target="_blank" class="btn-drive" style="border-color:#10b981; background:#ecfdf5; color:#047857;">📄 Ver Último PDF</a>
+        <button class="btn-primary" id="btn-guardar" style="width:auto; padding: 12px 28px;" onclick="guardarDatos()">💾 Guardar Expediente y PDF</button>
       </div>
     </main>
   </div>
 
   <script>
-    // 👇 PEGA AQUÍ TU URL DE IMPLEMENTACIÓN TERMINADA EN /exec 👇
     const API_URL = "https://script.google.com/macros/s/AKfycbwVOodrF6Mkv6Yp2d9J2ZTO9ouM8D6gdu1MeBzyqWmsR3p64eJJs4z0yYt0AWAVSOSm/exec";
 
     window.addEventListener('load', () => {
@@ -403,27 +422,48 @@
     const estadosDiente = ['sano', 'caries', 'resina', 'endodoncia', 'corona', 'ausente'];
     let odontogramaState = {};
 
-    function construirOdontograma() {
-      const supDer = [18,17,16,15,14,13,12,11];
-      const supIzq = [21,22,23,24,25,26,27,28];
-      const infDer = [48,47,46,45,44,43,42,41];
-      const infIzq = [31,32,33,34,35,36,37,38];
+    // Ícono SVG de diente anatómico (arriba raíz, abajo corona; se invierte en arcada inferior)
+    function getToothSvg(isBottom) {
+      const transform = isBottom ? 'transform="rotate(180 32 34)"' : '';
+      return `
+        <svg class="tooth-svg" viewBox="0 0 64 68">
+          <g ${transform}>
+            <path d="M20 10C14 10 10 15 10 23C10 31 14 38 16 50C17 56 20 60 22 60C25 60 26 45 32 45C38 45 39 60 42 60C44 60 47 56 48 50C50 38 54 31 54 23C54 15 50 10 44 10C39 10 36 14 32 14C28 14 25 10 20 10Z"/>
+          </g>
+        </svg>
+      `;
+    }
 
-      const renderQuad = (arr) => arr.map(num => `
+    function construirOdontograma() {
+      // Mitad de arriba (1 al 16) y mitad de abajo (32 al 17, más 33-38 extras si se dictan)
+      const supDer = [1, 2, 3, 4, 5, 6, 7, 8];
+      const supIzq = [9, 10, 11, 12, 13, 14, 15, 16];
+      const infDer = [32, 31, 30, 29, 28, 27, 26, 25];
+      const infIzq = [24, 23, 22, 21, 20, 19, 18, 17];
+      const extra38 = [33, 34, 35, 36, 37, 38];
+
+      const renderTooth = (num, isBottom) => `
         <div class="tooth" id="tooth-${num}" data-status="sano" onclick="ciclarDiente(${num})">
-          <span>${num}</span>
-          <div class="tooth-icon"></div>
+          <span class="tooth-num">${num}</span>
+          ${getToothSvg(isBottom)}
         </div>
-      `).join('');
+      `;
 
       document.getElementById('odontograma-container').innerHTML = `
+        <div class="arch-label">Arcada Superior (Dientes 1 al 16)</div>
         <div class="arch-row">
-          <div class="quadrant">${renderQuad(supDer)}</div>
-          <div class="quadrant">${renderQuad(supIzq)}</div>
+          ${supDer.map(n => renderTooth(n, false)).join('')}
+          <div class="arch-divider"></div>
+          ${supIzq.map(n => renderTooth(n, false)).join('')}
         </div>
+        <div class="arch-label" style="margin-top:10px;">Arcada Inferior (Dientes 17 al 32 / Extras hasta 38)</div>
         <div class="arch-row">
-          <div class="quadrant">${renderQuad(infDer)}</div>
-          <div class="quadrant">${renderQuad(infIzq)}</div>
+          ${infDer.map(n => renderTooth(n, true)).join('')}
+          <div class="arch-divider"></div>
+          ${infIzq.map(n => renderTooth(n, true)).join('')}
+        </div>
+        <div class="arch-row" style="margin-top:6px;">
+          ${extra38.map(n => renderTooth(n, true)).join('')}
         </div>
       `;
     }
@@ -438,6 +478,21 @@
       }
       el.setAttribute('data-status', next);
       odontogramaState[num] = next;
+    }
+
+    // Convertir números en palabras por si Chrome transcribe "guarda diente dos"
+    function convertirPalabrasANumero(texto) {
+      const mapa = {
+        'uno': '1', 'dos': '2', 'tres': '3', 'cuatro': '4', 'cinco': '5',
+        'seis': '6', 'siete': '7', 'ocho': '8', 'nueve': '9', 'diez': '10',
+        'once': '11', 'doce': '12', 'trece': '13', 'catorce': '14', 'quince': '15',
+        'dieciséis': '16', 'dieciseis': '16', 'diecisiete': '17', 'dieciocho': '18',
+        'diecinueve': '19', 'veinte': '20', 'veintiuno': '21', 'veintidós': '22',
+        'veintidos': '22', 'veintitrés': '23', 'veintitres': '23', 'veinticuatro': '24',
+        'veinticinco': '25', 'veintiséis': '26', 'veintiseis': '26', 'veintisiete': '27',
+        'veintiocho': '28', 'veintinueve': '29', 'treinta': '30'
+      };
+      return texto.replace(/\b([a-záéíóú]+)\b/gi, (m) => mapa[m.toLowerCase()] || m);
     }
 
     let recognition;
@@ -494,7 +549,7 @@
       btn.classList.add('active');
       btn.innerText = '⏹ Detener Voz';
       orb.classList.add('listening');
-      feedback.innerText = '🟢 Escuchando... Di "Motivo", "Alergias", "Diente 46 caries", etc.';
+      feedback.innerText = '🟢 Escuchando... Di "Guarda diente 2", "Nombre", "Alergias", "Guardar", etc.';
       enfocarCampo('f-nombre');
       hablar("Te escucho");
 
@@ -514,33 +569,42 @@
         if (!finalTranscript) return;
 
         const transcript = finalTranscript.trim();
-        const lower = transcript.toLowerCase();
+        const lowerNormalizado = convertirPalabrasANumero(transcript.toLowerCase());
         feedback.innerText = `✅ Procesado: "${transcript}"`;
 
-        if (lower === 'guardar' || lower === 'guardar expediente') {
-          hablar("Guardando expediente");
+        // 1. Comando clave "guarda diente [1 al 38]" (opcionalmente con estado: caries, resina, etc.)
+        const matchGuardaDiente = lowerNormalizado.match(/(?:guarda|guardar|marca|marcar)?\s*diente\s+(\d{1,2})(?:\s+(sano|caries|resina|endodoncia|corona|ausente))?/);
+        if (matchGuardaDiente) {
+          const num = parseInt(matchGuardaDiente[1]);
+          if (num >= 1 && num <= 38) {
+            const est = matchGuardaDiente[2] || 'caries';
+            ciclarDiente(num, est);
+            const elTooth = document.getElementById(`tooth-${num}`);
+            if (elTooth) elTooth.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            feedback.innerText = `🦷 Diente ${num} marcado como ${est.toUpperCase()}`;
+            hablar(`Diente ${num} guardado`);
+            return;
+          }
+        }
+
+        // 2. Guardar expediente completo
+        if (lowerNormalizado === 'guardar' || lowerNormalizado === 'guardar expediente') {
+          hablar("Guardando expediente y generando PDF");
           guardarDatos();
           return;
         }
 
-        const matchDiente = lower.match(/diente\s+(\d{2})\s+(sano|caries|resina|endodoncia|corona|ausente)/);
-        if (matchDiente) {
-          const num = parseInt(matchDiente[1]);
-          const est = matchDiente[2];
-          ciclarDiente(num, est);
-          hablar(`Diente ${num} ${est}`);
-          return;
-        }
-
+        // 3. Cambiar de campo
         for (let clave in comandosCampos) {
-          if (lower === clave || lower.startsWith('ir a ' + clave) || lower.startsWith('campo ' + clave)) {
+          if (lowerNormalizado === clave || lowerNormalizado.startsWith('ir a ' + clave) || lowerNormalizado.startsWith('campo ' + clave)) {
             enfocarCampo(comandosCampos[clave]);
             hablar(clave);
             return;
           }
         }
 
-        if (lower === 'siguiente') {
+        // 4. Siguiente campo
+        if (lowerNormalizado === 'siguiente') {
           const keys = Object.values(comandosCampos);
           const idx = keys.indexOf(campoActivoId);
           enfocarCampo(keys[(idx + 1) % keys.length]);
@@ -548,6 +612,7 @@
           return;
         }
 
+        // 5. Escribir texto dictado en campo activo
         const input = document.getElementById(campoActivoId);
         if (input) input.value = input.value ? input.value + ' ' + transcript : transcript;
       };
@@ -601,6 +666,7 @@
       document.getElementById('pac-id').value = '';
       document.getElementById('pac-folder').value = '';
       document.getElementById('btn-open-drive').style.display = 'none';
+      document.getElementById('btn-open-pdf').style.display = 'none';
       document.querySelectorAll('.field-input').forEach(el => { if(el.tagName !== 'SELECT') el.value = ''; });
       odontogramaState = {};
       construirOdontograma();
@@ -634,6 +700,7 @@
         btnDrive.href = p.folderUrl;
         btnDrive.style.display = 'inline-block';
       }
+      document.getElementById('btn-open-pdf').style.display = 'none';
 
       construirOdontograma();
       odontogramaState = p.odontograma ? JSON.parse(p.odontograma) : {};
@@ -667,19 +734,39 @@
 
       if (!payload.nombre) return alert("El nombre del paciente es obligatorio por norma.");
 
-      const resp = await fetch(API_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'guardar', payload })
-      });
-      const res = await resp.json();
-      if (res.ok) {
-        document.getElementById('pac-id').value = res.id;
-        document.getElementById('pac-folder').value = res.folderUrl;
-        const btnDrive = document.getElementById('btn-open-drive');
-        btnDrive.href = res.folderUrl;
-        btnDrive.style.display = 'inline-block';
-        alert("✅ Expediente guardado y carpeta creada en Google Drive.");
-        cargarListaPacientes();
+      const btnGuardar = document.getElementById('btn-guardar');
+      btnGuardar.disabled = true;
+      btnGuardar.innerText = '⏳ Guardando y generando PDF...';
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'guardar', payload })
+        });
+        const res = await resp.json();
+        if (res.ok) {
+          document.getElementById('pac-id').value = res.id;
+          document.getElementById('pac-folder').value = res.folderUrl;
+
+          const btnDrive = document.getElementById('btn-open-drive');
+          btnDrive.href = res.folderUrl;
+          btnDrive.style.display = 'inline-block';
+
+          if (res.pdfUrl) {
+            const btnPdf = document.getElementById('btn-open-pdf');
+            btnPdf.href = res.pdfUrl;
+            btnPdf.innerText = `📄 Ver PDF v${res.version}`;
+            btnPdf.style.display = 'inline-block';
+          }
+
+          alert(`✅ Expediente guardado en Drive como PDF (Versión #${res.version}).`);
+          cargarListaPacientes();
+        }
+      } catch (e) {
+        alert("Error al guardar en Drive. Revisa tu conexión.");
+      } finally {
+        btnGuardar.disabled = false;
+        btnGuardar.innerText = '💾 Guardar Expediente y PDF';
       }
     }
   </script>
