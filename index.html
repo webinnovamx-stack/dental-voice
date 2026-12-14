@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>DentalVoice NOM - Consultorio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --primary: #0f172a;
+      --accent: #0284c7; --accent-soft: #e0f2fe; --border: #e2e8f0;
+      --text: #1e293b; --muted: #64748b; --danger: #ef4444; --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+    #splash-screen {
+      position: fixed; inset: 0; background: var(--primary); color: white;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 9999; transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+    #splash-screen.fade-out { opacity: 0; visibility: hidden; }
+    .logo-svg { width: 72px; height: 72px; margin-bottom: 16px; animation: pulseLogo 2s infinite; }
+    @keyframes pulseLogo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+    #login-screen {
+      position: fixed; inset: 0; background: var(--bg);
+      display: flex; align-items: center; justify-content: center; z-index: 500;
+    }
+    .login-card {
+      background: var(--surface); padding: 40px; border-radius: 16px;
+      border: 1px solid var(--border); width: 100%; max-width: 360px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.04); text-align: center;
+    }
+    .login-card h2 { font-weight: 500; font-size: 20px; margin-bottom: 6px; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+    .input-clean {
+      width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; margin-bottom: 14px; outline: none;
+    }
+    .input-clean:focus { border-color: var(--accent); }
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--primary); color: white; border: none;
+      border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+    }
+    .btn-primary:hover { background: #1e293b; }
+
+    #app-container { display: none; height: 100vh; grid-template-columns: 280px 1fr; }
+    .sidebar {
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 20px;
+    }
+    .brand-mini { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; margin-bottom: 20px; }
+    .btn-new {
+      background: var(--accent); color: white; border: none; padding: 10px; border-radius: 8px;
+      font-size: 13px; font-weight: 500; cursor: pointer; margin-bottom: 16px;
+    }
+    .search-box {
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; margin-bottom: 16px; width: 100%;
+    }
+    .folder-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .folder-item {
+      padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-between; font-size: 13px;
+    }
+    .folder-item:hover { background: var(--bg); }
+
+    .main-area { overflow-y: auto; padding: 28px 40px; }
+    .voice-bar {
+      position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 20px; margin-bottom: 28px; display: flex; align-items: center;
+      justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.04); gap: 16px;
+    }
+    .voice-status { display: flex; align-items: center; gap: 12px; flex: 1; }
+    .orb { width: 16px; height: 16px; min-width: 16px; border-radius: 50%; background: var(--muted); transition: 0.3s; }
+    .orb.listening {
+      background: var(--accent); box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.25);
+      animation: pulseOrb 1.2s infinite;
+    }
+    @keyframes pulseOrb { 0% { transform: scale(0.95); } 50% { transform: scale(1.25); } 100% { transform: scale(0.95); } }
+    .voice-text { font-size: 13px; font-weight: 500; color: var(--text); }
+    .voice-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .btn-voice-toggle {
+      padding: 9px 18px; border-radius: 20px; border: 1px solid var(--accent);
+      background: var(--accent-soft); color: var(--accent); font-size: 13px;
+      font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .btn-voice-toggle.active { background: var(--danger); border-color: var(--danger); color: white; }
+
+    .section-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 24px; margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--muted); margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field-group { margin-bottom: 14px; }
+    .field-group label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+    .input-wrap { display: flex; gap: 6px; }
+    .field-input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; transition: 0.2s; resize: vertical;
+    }
+    .field-input:focus, .field-input.voice-focused {
+      border-color: var(--accent); background: #f0f9ff; outline: none;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+    .mic-mini {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0 10px; cursor: pointer; font-size: 14px; color: var(--muted);
+    }
+
+    .odontograma-box { text-align: center; overflow-x: auto; padding: 10px 0; }
+    .arch-row { display: flex; justify-content: center; gap: 18px; margin-bottom: 14px; }
+    .quadrant { display: flex; gap: 6px; }
+    .tooth {
+      width: 36px; height: 48px; border: 1px solid var(--border); border-radius: 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 11px; font-weight: 600; background: white;
+    }
+    .tooth-icon { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1; margin-top: 4px; }
+    .tooth[data-status="caries"] .tooth-icon { background: #ef4444; border-color: #b91c1c; }
+    .tooth[data-status="resina"] .tooth-icon { background: #3b82f6; border-color: #1d4ed8; }
+    .tooth[data-status="ausente"] { opacity: 0.35; text-decoration: line-through; }
+    .tooth[data-status="endodoncia"] .tooth-icon { background: #f59e0b; border-color: #b45309; }
+    .tooth[data-status="corona"] .tooth-icon { background: #10b981; border-color: #047857; }
+    .legend { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 12px; flex-wrap: wrap; }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .actions-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-bottom: 40px; }
+    .btn-drive {
+      padding: 12px 18px; border-radius: 8px; border: 1px solid var(--border);
+      background: white; color: var(--text); font-size: 13px; text-decoration: none; display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splash-screen">
+    <svg class="logo-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M20 12C14 12 10 17 10 24C10 32 14 38 16 48C17 53 20 56 22 56C25 56 26 44 32 44C38 44 39 56 42 56C44 56 47 53 48 48C50 38 54 32 54 24C54 17 50 12 44 12C39 12 36 15 32 15C28 15 25 12 20 12Z" stroke="#38bdf8"/>
+    </svg>
+    <div style="font-size: 18px; font-weight: 500; letter-spacing: 1px;">DENTAL VOICE</div>
+    <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">Expediente Clínico NOM</div>
+  </div>
+
+  <div id="login-screen">
+    <div class="login-card">
+      <svg style="width:36px; height:36px; margin-bottom:10px; color:#0284c7;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3">
+        <path d="M20 12C14 12 10 17 10 24C10 32 14 38 16 48C17 53 20 56 22 56C25 56 26 44 32 44C38 44 39 56 42 56C44 56 47 53 48 48C50 38 54 32 54 24C54 17 50 12 44 12C39 12 36 15 32 15C28 15 25 12 20 12Z"/>
+      </svg>
+      <h2>Acceso Clínico</h2>
+      <p>Ingresa tus credenciales médicas</p>
+      <input type="text" id="login-user" class="input-clean" placeholder="Usuario (doctor)" value="doctor">
+      <input type="password" id="login-pass" class="input-clean" placeholder="Contraseña (1234)" value="1234">
+      <button class="btn-primary" onclick="iniciarSesion()">Entrar al Consultorio</button>
+      <div id="login-error" style="color:var(--danger); font-size:12px; margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div id="app-container">
+    <aside class="sidebar">
+      <div class="brand-mini"><span>🦷 Expedientes NOM</span></div>
+      <button class="btn-new" onclick="nuevoPaciente()">+ Nueva Carpeta Paciente</button>
+      <input type="text" class="search-box" placeholder="Buscar carpeta..." onkeyup="filtrarPacientes(this.value)">
+      <div class="folder-list" id="lista-pacientes">
+        <div style="font-size:12px; color:var(--muted); text-align:center; margin-top:20px;">Cargando carpetas...</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="voice-bar">
+        <div class="voice-status">
+          <div class="orb" id="voice-orb"></div>
+          <div>
+            <div class="voice-text" id="voice-feedback">Asistente en espera. Activa el modo manos libres.</div>
+            <div class="voice-hint">Di el campo (ej. <b>"Nombre"</b>, <b>"Alergias"</b>, <b>"Diagnóstico"</b>, <b>"Diente 46 caries"</b>, <b>"Siguiente"</b> o <b>"Guardar"</b>)</div>
+          </div>
+        </div>
+        <button class="btn-voice-toggle" id="btn-siri" onclick="toggleSiriMode()">🎙️ Activar Modo Voz</button>
+      </div>
+
+      <input type="hidden" id="pac-id">
+      <input type="hidden" id="pac-folder">
+
+      <div class="section-card">
+        <div class="section-title">1. Ficha de Identificación</div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label>Nombre Completo del Paciente *</label>
+            <div class="input-wrap">
+              <input type="text" id="f-nombre" class="field-input" placeholder="Ej. Juan Pérez López">
+              <button class="mic-mini" onclick="dictarCampo('f-nombre')">🎤</button>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="field-group">
+              <label>Edad</label>
+              <div class="input-wrap">
+                <input type="text" id="f-edad" class="field-input" placeholder="34 años">
+                <button class="mic-mini" onclick="dictarCampo('f-edad')">🎤</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <label>Sexo</label>
+              <select id="f-sexo" class="field-input">
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label>Teléfono / WhatsApp</label>
+            <div class="input-wrap">
+              <input type="text" id="f-telefono" class="field-input" placeholder="664 123 4567">
+              <button class="mic-mini" onclick="dictarCampo('f-telefono')">🎤</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Ocupación</label>
+            <div class="input-wrap">
+              <input type="text" id="f-ocupacion" class="field-input" placeholder="Ingeniero / Comerciante">
+              <button class="mic-mini" onclick="dictarCampo('f-ocupacion')">🎤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">2. Interrogatorio y Antecedentes Médicos</div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label>Motivo de la Consulta</label>
+            <div class="input-wrap">
+              <textarea id="f-motivo" rows="2" class="field-input"></textarea>
+              <button class="mic-mini" onclick="dictarCampo('f-motivo')">🎤</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Padecimiento Actual</label>
+            <div class="input-wrap">
+              <textarea id="f-padecimiento" rows="2" class="field-input"></textarea>
+              <button class="mic-mini" onclick="dictarCampo('f-padecimiento')">🎤</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label style="color:var(--danger);">Alergias (Anestésicos, Antibióticos, Látex)</label>
+            <div class="input-wrap">
+              <input type="text" id="f-alergias" class="field-input" placeholder="Negadas / Penicilina...">
+              <button class="mic-mini" onclick="dictarCampo('f-alergias')">🎤</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Enfermedades Sistémicas (Diabetes, HTA, Cardiopatías)</label>
+            <div class="input-wrap">
+              <input type="text" id="f-sistemicas" class="field-input" placeholder="Ninguna / Hipertensión controlada">
+              <button class="mic-mini" onclick="dictarCampo('f-sistemicas')">🎤</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label>Antecedentes Heredo-Familiares</label>
+            <div class="input-wrap">
+              <input type="text" id="f-heredo" class="field-input">
+              <button class="mic-mini" onclick="dictarCampo('f-heredo')">🎤</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Medicamentos Actuales / Embarazo</label>
+            <div class="input-wrap">
+              <input type="text" id="f-medicamentos" class="field-input">
+              <button class="mic-mini" onclick="dictarCampo('f-medicamentos')">🎤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">3. Exploración Física y Estomatológica</div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label>Signos Vitales (T/A, FC, FR, Temp)</label>
+            <div class="input-wrap">
+              <input type="text" id="f-signos" class="field-input" placeholder="120/80 mmHg, FC 72 lpm, 36.5°C">
+              <button class="mic-mini" onclick="dictarCampo('f-signos')">🎤</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Articulación Temporomandibular (ATM)</label>
+            <div class="input-wrap">
+              <input type="text" id="f-atm" class="field-input" placeholder="Sin chasquidos ni dolor a la apertura">
+              <button class="mic-mini" onclick="dictarCampo('f-atm')">🎤</button>
+            </div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Exploración de Tejidos Blandos</label>
+          <div class="input-wrap">
+            <textarea id="f-tejidos" rows="2" class="field-input" placeholder="Mucosas hidratadas, sin lesiones aparentes..."></textarea>
+            <button class="mic-mini" onclick="dictarCampo('f-tejidos')">🎤</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">4. Odontograma (Clic o di "Diente 46 caries")</div>
+        <div class="odontograma-box" id="odontograma-container"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#cbd5e1"></i> Sano</span>
+          <span><i class="dot" style="background:#ef4444"></i> Caries</span>
+          <span><i class="dot" style="background:#3b82f6"></i> Resina</span>
+          <span><i class="dot" style="background:#f59e0b"></i> Endodoncia</span>
+          <span><i class="dot" style="background:#10b981"></i> Corona</span>
+          <span><i class="dot" style="background:#000; opacity:0.3"></i> Ausente</span>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">5. Diagnóstico, Plan de Tratamiento y Nota de Evolución</div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label>Diagnóstico Estomatológico</label>
+            <div class="input-wrap">
+              <textarea id="f-diagnostico" rows="2" class="field-input"></textarea>
+              <button class="mic-mini" onclick="dictarCampo('f-diagnostico')">🎤</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Plan de Tratamiento</label>
+            <div class="input-wrap">
+              <textarea id="f-plan" rows="2" class="field-input"></textarea>
+              <button class="mic-mini" onclick="dictarCampo('f-plan')">🎤</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label>Pronóstico</label>
+            <div class="input-wrap">
+              <input type="text" id="f-pronostico" class="field-input" placeholder="Favorable">
+              <button class="mic-mini" onclick="dictarCampo('f-pronostico')">🎤</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Nota de Evolución y Consentimiento</label>
+            <div class="input-wrap">
+              <textarea id="f-notas" rows="2" class="field-input" placeholder="Procedimiento realizado hoy..."></textarea>
+              <button class="mic-mini" onclick="dictarCampo('f-notas')">🎤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-footer">
+        <a id="btn-open-drive" href="#" target="_blank" class="btn-drive">📁 Abrir Carpeta en Google Drive</a>
+        <button class="btn-primary" style="width:auto; padding: 12px 28px;" onclick="guardarDatos()">💾 Guardar Expediente NOM</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // 👇 PEGA AQUÍ TU URL DE IMPLEMENTACIÓN TERMINADA EN /exec 👇
+    const API_URL = "https://script.google.com/macros/s/AKfycbwVOodrF6Mkv6Yp2d9J2ZTO9ouM8D6gdu1MeBzyqWmsR3p64eJJs4z0yYt0AWAVSOSm/exec";
+
+    window.addEventListener('load', () => {
+      setTimeout(() => document.getElementById('splash-screen').classList.add('fade-out'), 1400);
+      construirOdontograma();
+    });
+
+    async function iniciarSesion() {
+      const u = document.getElementById('login-user').value;
+      const p = document.getElementById('login-pass').value;
+      const errDiv = document.getElementById('login-error');
+      errDiv.innerText = 'Verificando...';
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'login', user: u, pass: p })
+        });
+        const res = await resp.json();
+        if (res.ok) {
+          document.getElementById('login-screen').style.display = 'none';
+          document.getElementById('app-container').style.display = 'grid';
+          cargarListaPacientes();
+        } else {
+          errDiv.innerText = res.msg;
+        }
+      } catch (e) {
+        errDiv.innerText = 'Error de conexión con Google Drive/Sheets.';
+      }
+    }
+
+    const estadosDiente = ['sano', 'caries', 'resina', 'endodoncia', 'corona', 'ausente'];
+    let odontogramaState = {};
+
+    function construirOdontograma() {
+      const supDer = [18,17,16,15,14,13,12,11];
+      const supIzq = [21,22,23,24,25,26,27,28];
+      const infDer = [48,47,46,45,44,43,42,41];
+      const infIzq = [31,32,33,34,35,36,37,38];
+
+      const renderQuad = (arr) => arr.map(num => `
+        <div class="tooth" id="tooth-${num}" data-status="sano" onclick="ciclarDiente(${num})">
+          <span>${num}</span>
+          <div class="tooth-icon"></div>
+        </div>
+      `).join('');
+
+      document.getElementById('odontograma-container').innerHTML = `
+        <div class="arch-row">
+          <div class="quadrant">${renderQuad(supDer)}</div>
+          <div class="quadrant">${renderQuad(supIzq)}</div>
+        </div>
+        <div class="arch-row">
+          <div class="quadrant">${renderQuad(infDer)}</div>
+          <div class="quadrant">${renderQuad(infIzq)}</div>
+        </div>
+      `;
+    }
+
+    function ciclarDiente(num, estadoForzado = null) {
+      const el = document.getElementById(`tooth-${num}`);
+      if (!el) return;
+      let next = estadoForzado;
+      if (!next) {
+        const curr = el.getAttribute('data-status');
+        next = estadosDiente[(estadosDiente.indexOf(curr) + 1) % estadosDiente.length];
+      }
+      el.setAttribute('data-status', next);
+      odontogramaState[num] = next;
+    }
+
+    let recognition;
+    let siriActivo = false;
+    let campoActivoId = 'f-nombre';
+
+    const comandosCampos = {
+      'nombre': 'f-nombre', 'edad': 'f-edad', 'teléfono': 'f-telefono', 'ocupación': 'f-ocupacion',
+      'motivo': 'f-motivo', 'padecimiento': 'f-padecimiento', 'alergias': 'f-alergias',
+      'enfermedades': 'f-sistemicas', 'antecedentes': 'f-heredo', 'medicamentos': 'f-medicamentos',
+      'signos': 'f-signos', 'articulación': 'f-atm', 'tejidos': 'f-tejidos',
+      'diagnóstico': 'f-diagnostico', 'plan': 'f-plan', 'pronóstico': 'f-pronostico', 'nota': 'f-notas'
+    };
+
+    function hablar(texto) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(texto);
+      utter.lang = 'es-MX';
+      utter.rate = 1.1;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function enfocarCampo(id) {
+      document.querySelectorAll('.field-input').forEach(el => el.classList.remove('voice-focused'));
+      const target = document.getElementById(id);
+      if (target) {
+        campoActivoId = id;
+        target.classList.add('voice-focused');
+        target.focus();
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function toggleSiriMode() {
+      const feedback = document.getElementById('voice-feedback');
+      const orb = document.getElementById('voice-orb');
+      const btn = document.getElementById('btn-siri');
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert("Abre este archivo en Google Chrome.");
+
+      if (siriActivo) {
+        siriActivo = false;
+        if (recognition) recognition.stop();
+        btn.classList.remove('active');
+        btn.innerText = '🎙️ Activar Modo Voz';
+        orb.classList.remove('listening');
+        feedback.innerText = 'Modo voz desactivado.';
+        return;
+      }
+
+      siriActivo = true;
+      btn.classList.add('active');
+      btn.innerText = '⏹ Detener Voz';
+      orb.classList.add('listening');
+      feedback.innerText = '🟢 Escuchando... Di "Motivo", "Alergias", "Diente 46 caries", etc.';
+      enfocarCampo('f-nombre');
+      hablar("Te escucho");
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'es-MX';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+          else interim += event.results[i][0].transcript;
+        }
+        if (interim) feedback.innerText = `🎙️ Oyendo: "${interim}..."`;
+        if (!finalTranscript) return;
+
+        const transcript = finalTranscript.trim();
+        const lower = transcript.toLowerCase();
+        feedback.innerText = `✅ Procesado: "${transcript}"`;
+
+        if (lower === 'guardar' || lower === 'guardar expediente') {
+          hablar("Guardando expediente");
+          guardarDatos();
+          return;
+        }
+
+        const matchDiente = lower.match(/diente\s+(\d{2})\s+(sano|caries|resina|endodoncia|corona|ausente)/);
+        if (matchDiente) {
+          const num = parseInt(matchDiente[1]);
+          const est = matchDiente[2];
+          ciclarDiente(num, est);
+          hablar(`Diente ${num} ${est}`);
+          return;
+        }
+
+        for (let clave in comandosCampos) {
+          if (lower === clave || lower.startsWith('ir a ' + clave) || lower.startsWith('campo ' + clave)) {
+            enfocarCampo(comandosCampos[clave]);
+            hablar(clave);
+            return;
+          }
+        }
+
+        if (lower === 'siguiente') {
+          const keys = Object.values(comandosCampos);
+          const idx = keys.indexOf(campoActivoId);
+          enfocarCampo(keys[(idx + 1) % keys.length]);
+          hablar("Siguiente");
+          return;
+        }
+
+        const input = document.getElementById(campoActivoId);
+        if (input) input.value = input.value ? input.value + ' ' + transcript : transcript;
+      };
+
+      recognition.onend = () => { if (siriActivo) try { recognition.start(); } catch (e) {} };
+      recognition.start();
+    }
+
+    function dictarCampo(id) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      enfocarCampo(id);
+      const rec = new SpeechRecognition();
+      rec.lang = 'es-MX';
+      document.getElementById('voice-orb').classList.add('listening');
+      rec.onresult = (e) => {
+        const txt = e.results[0][0].transcript;
+        const el = document.getElementById(id);
+        el.value = el.value ? el.value + ' ' + txt : txt;
+      };
+      rec.onend = () => document.getElementById('voice-orb').classList.remove('listening');
+      rec.start();
+    }
+
+    let listaGlobal = [];
+
+    async function cargarListaPacientes() {
+      const resp = await fetch(`${API_URL}?action=getPacientes`);
+      listaGlobal = await resp.json();
+      renderizarCarpetas(listaGlobal);
+    }
+
+    function renderizarCarpetas(lista) {
+      const cont = document.getElementById('lista-pacientes');
+      if (!lista.length) {
+        cont.innerHTML = '<div style="font-size:12px; color:var(--muted); text-align:center;">Sin pacientes registrados</div>';
+        return;
+      }
+      cont.innerHTML = lista.map(p => `
+        <div class="folder-item" onclick='cargarPaciente(${JSON.stringify(p)})'>
+          <span>📁 ${p.nombre || 'Sin nombre'}</span>
+          <span style="font-size:11px; color:var(--muted);">${p.id}</span>
+        </div>
+      `).join('');
+    }
+
+    function filtrarPacientes(q) {
+      renderizarCarpetas(listaGlobal.filter(p => p.nombre.toLowerCase().includes(q.toLowerCase())));
+    }
+
+    function nuevoPaciente() {
+      document.getElementById('pac-id').value = '';
+      document.getElementById('pac-folder').value = '';
+      document.getElementById('btn-open-drive').style.display = 'none';
+      document.querySelectorAll('.field-input').forEach(el => { if(el.tagName !== 'SELECT') el.value = ''; });
+      odontogramaState = {};
+      construirOdontograma();
+      enfocarCampo('f-nombre');
+    }
+
+    function cargarPaciente(p) {
+      document.getElementById('pac-id').value = p.id;
+      document.getElementById('pac-folder').value = p.folderUrl;
+      document.getElementById('f-nombre').value = p.nombre;
+      document.getElementById('f-edad').value = p.edad;
+      document.getElementById('f-sexo').value = p.sexo;
+      document.getElementById('f-telefono').value = p.telefono;
+      document.getElementById('f-ocupacion').value = p.ocupacion;
+      document.getElementById('f-motivo').value = p.motivo;
+      document.getElementById('f-padecimiento').value = p.padecimiento;
+      document.getElementById('f-heredo').value = p.heredo;
+      document.getElementById('f-alergias').value = p.alergias;
+      document.getElementById('f-sistemicas').value = p.sistemicas;
+      document.getElementById('f-medicamentos').value = p.medicamentos;
+      document.getElementById('f-signos').value = p.signos;
+      document.getElementById('f-tejidos').value = p.tejidos;
+      document.getElementById('f-atm').value = p.atm;
+      document.getElementById('f-diagnostico').value = p.diagnostico;
+      document.getElementById('f-plan').value = p.plan;
+      document.getElementById('f-pronostico').value = p.pronostico;
+      document.getElementById('f-notas').value = p.notas;
+
+      const btnDrive = document.getElementById('btn-open-drive');
+      if (p.folderUrl) {
+        btnDrive.href = p.folderUrl;
+        btnDrive.style.display = 'inline-block';
+      }
+
+      construirOdontograma();
+      odontogramaState = p.odontograma ? JSON.parse(p.odontograma) : {};
+      for (let num in odontogramaState) ciclarDiente(num, odontogramaState[num]);
+    }
+
+    async function guardarDatos() {
+      const payload = {
+        id: document.getElementById('pac-id').value,
+        folderUrl: document.getElementById('pac-folder').value,
+        nombre: document.getElementById('f-nombre').value,
+        edad: document.getElementById('f-edad').value,
+        sexo: document.getElementById('f-sexo').value,
+        telefono: document.getElementById('f-telefono').value,
+        ocupacion: document.getElementById('f-ocupacion').value,
+        motivo: document.getElementById('f-motivo').value,
+        padecimiento: document.getElementById('f-padecimiento').value,
+        heredo: document.getElementById('f-heredo').value,
+        alergias: document.getElementById('f-alergias').value,
+        sistemicas: document.getElementById('f-sistemicas').value,
+        medicamentos: document.getElementById('f-medicamentos').value,
+        signos: document.getElementById('f-signos').value,
+        tejidos: document.getElementById('f-tejidos').value,
+        atm: document.getElementById('f-atm').value,
+        odontograma: JSON.stringify(odontogramaState),
+        diagnostico: document.getElementById('f-diagnostico').value,
+        plan: document.getElementById('f-plan').value,
+        pronostico: document.getElementById('f-pronostico').value,
+        notas: document.getElementById('f-notas').value
+      };
+
+      if (!payload.nombre) return alert("El nombre del paciente es obligatorio por norma.");
+
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'guardar', payload })
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        document.getElementById('pac-id').value = res.id;
+        document.getElementById('pac-folder').value = res.folderUrl;
+        const btnDrive = document.getElementById('btn-open-drive');
+        btnDrive.href = res.folderUrl;
+        btnDrive.style.display = 'inline-block';
+        alert("✅ Expediente guardado y carpeta creada en Google Drive.");
+        cargarListaPacientes();
+      }
+    }
+  </script>
+</body>
+</html>
