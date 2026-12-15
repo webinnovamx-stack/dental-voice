@@ -1,866 +1,869 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>DentalVoice NOM - Consultorio</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DentalVoice NOM — Expediente Clínico y Visor PDF</title>
   <style>
     :root {
-      --bg: #f8fafc; --surface: #ffffff; --primary: #0f172a;
-      --accent: #0284c7; --accent-soft: #e0f2fe; --border: #e2e8f0;
-      --text: #1e293b; --muted: #64748b; --danger: #ef4444; --success: #10b981;
+      --bg: #0f172a;
+      --panel: #ffffff;
+      --muted: #64748b;
+      --text: #0f172a;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --border: #cbd5e1;
+      --soft: #f8fafc;
+      --danger: #dc2626;
+      --ok: #16a34a;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-    body { background: var(--bg); color: var(--text); overflow-x: hidden; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background: #e2e8f0; color: var(--text); }
 
-    #splash-screen {
-      position: fixed; inset: 0; background: var(--primary); color: white;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 9999; transition: opacity 0.9s ease, visibility 0.9s ease;
+    /* Topbar */
+    header {
+      background: var(--bg);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    #splash-screen.fade-out { opacity: 0; visibility: hidden; }
-    .logo-svg { width: 72px; height: 72px; margin-bottom: 16px; animation: pulseLogo 2s infinite; }
-    @keyframes pulseLogo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo-box {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .brand-logo-box img { width: 100%; height: 100%; object-fit: contain; }
+    .brand-fallback { font-weight: 800; color: #38bdf8; font-size: 16px; }
+    .brand-title { font-weight: 700; font-size: 16px; line-height: 1.2; }
+    .brand-sub { font-size: 12px; color: #94a3b8; }
 
-    #login-screen {
-      position: fixed; inset: 0; background: var(--bg);
-      display: flex; align-items: center; justify-content: center; z-index: 500;
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button, .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary { background: #334155; color: #fff; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-light:hover { background: #e2e8f0; }
+    .btn-voice { background: #0d9488; color: #fff; }
+    .btn-voice.listening { background: var(--danger); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+    /* Login */
+    #loginOverlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .login-card {
-      background: var(--surface); padding: 40px; border-radius: 16px;
-      border: 1px solid var(--border); width: 100%; max-width: 360px;
-      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.04); text-align: center;
+      background: #fff; width: 100%; max-width: 380px; border-radius: 14px;
+      padding: 24px; box-shadow: 0 20px 45px rgba(0,0,0,0.35);
     }
-    .login-card h2 { font-weight: 500; font-size: 20px; margin-bottom: 6px; }
-    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
-    .input-clean {
-      width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 14px; margin-bottom: 14px; outline: none;
-    }
-    .input-clean:focus { border-color: var(--accent); }
-    .btn-primary {
-      width: 100%; padding: 12px; background: var(--primary); color: white; border: none;
-      border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
-    }
-    .btn-primary:hover { background: #1e293b; }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .login-card h2 { margin: 0 0 6px; font-size: 20px; }
+    .login-card p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
 
-    #app-container { display: none; height: 100vh; grid-template-columns: 280px 1fr; }
-    .sidebar {
-      background: var(--surface); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; padding: 20px;
+    /* Layout */
+    .container {
+      max-width: 1440px;
+      margin: 18px auto;
+      padding: 0 16px 32px;
+      display: grid;
+      grid-template-columns: 300px 1fr 430px;
+      gap: 16px;
+      align-items: start;
     }
-    .brand-mini { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; margin-bottom: 20px; }
-    .btn-new {
-      background: var(--accent); color: white; border: none; padding: 10px; border-radius: 8px;
-      font-size: 13px; font-weight: 500; cursor: pointer; margin-bottom: 16px;
-    }
-    .search-box {
-      padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 13px; margin-bottom: 16px; width: 100%;
-    }
-    .folder-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .folder-item {
-      padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent;
-      display: flex; align-items: center; justify-content: space-between; font-size: 13px;
-    }
-    .folder-item:hover { background: var(--bg); }
-
-    .main-area { overflow-y: auto; padding: 28px 40px; }
-    .voice-bar {
-      position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px 20px; margin-bottom: 28px; display: flex; align-items: center;
-      justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.04); gap: 16px;
-    }
-    .voice-status { display: flex; align-items: center; gap: 12px; flex: 1; }
-    .orb { width: 16px; height: 16px; min-width: 16px; border-radius: 50%; background: var(--muted); transition: 0.3s; }
-    .orb.listening {
-      background: var(--accent); box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.25);
-      animation: pulseOrb 1.2s infinite;
-    }
-    @keyframes pulseOrb { 0% { transform: scale(0.95); } 50% { transform: scale(1.25); } 100% { transform: scale(0.95); } }
-    .voice-text { font-size: 13px; font-weight: 500; color: var(--text); }
-    .voice-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .btn-voice-toggle {
-      padding: 9px 18px; border-radius: 20px; border: 1px solid var(--accent);
-      background: var(--accent-soft); color: var(--accent); font-size: 13px;
-      font-weight: 500; cursor: pointer; white-space: nowrap;
-    }
-    .btn-voice-toggle.active { background: var(--danger); border-color: var(--danger); color: white; }
-
-    .section-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 24px; margin-bottom: 20px;
-    }
-    .section-title {
-      font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
-      color: var(--muted); margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .field-group { margin-bottom: 14px; }
-    .field-group label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
-    .input-wrap { display: flex; gap: 6px; }
-    .field-input {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 13px; transition: 0.2s; resize: vertical;
-    }
-    .field-input:focus, .field-input.voice-focused {
-      border-color: var(--accent); background: #f0f9ff; outline: none;
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
-    }
-    .mic-mini {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 0 10px; cursor: pointer; font-size: 14px; color: var(--muted);
+    @media (max-width: 1220px) {
+      .container { grid-template-columns: 1fr; }
     }
 
-    /* BOCA ANATÓMICA INTERACTIVA */
-    .mouth-layout {
-      display: grid; grid-template-columns: 1fr 270px; gap: 20px; align-items: center;
-      max-width: 780px; margin: 0 auto;
+    .card {
+      background: var(--panel);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.05);
     }
-    @media (max-width: 820px) { .mouth-layout { grid-template-columns: 1fr; } }
+    .card h3 { margin: 0 0 12px; font-size: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
 
-    .mouth-svg-wrap { display: flex; justify-content: center; }
-    #mouth-svg { width: 100%; max-width: 440px; height: auto; filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.08)); }
-
-    .tooth-node { cursor: pointer; transition: transform 0.15s ease; }
-    .tooth-node:hover .tooth-crown { stroke: #0284c7; stroke-width: 2.5; }
-    .tooth-crown {
-      fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+    /* Pacientes list */
+    .search-input {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13px; margin-bottom: 10px;
     }
-    .tooth-cusp { fill: none; stroke: #e2e8f0; stroke-width: 1; pointer-events: none; }
-    .tooth-label {
-      font-size: 9.5px; font-weight: 700; fill: #334155; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+    .patient-list { max-height: 72vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .patient-item {
+      border: 1px solid #e2e8f0; border-radius: 9px; padding: 10px;
+      cursor: pointer; background: var(--soft); transition: 0.12s;
+    }
+    .patient-item:hover, .patient-item.active { border-color: var(--accent); background: #f0f9ff; }
+    .patient-name { font-weight: 700; font-size: 14px; }
+    .patient-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Form */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13px; background: #fff;
+    }
+    .field textarea { min-height: 62px; resize: vertical; }
+
+    /* Odontograma */
+    .odonto-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 10px; background: var(--soft); padding: 8px; border-radius: 8px;
+    }
+    .teeth-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tooth-btn {
+      border: 1px solid var(--border); background: #fff; border-radius: 8px;
+      padding: 6px 4px; font-size: 11px; font-weight: 700; text-align: center;
+      cursor: pointer;
+    }
+    .tooth-btn span { display: block; font-size: 9px; font-weight: 600; margin-top: 2px; color: var(--muted); }
+    .tooth-btn.caries { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .tooth-btn.corona { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+    .tooth-btn.ausente { background: #f1f5f9; border-color: #64748b; color: #475569; text-decoration: line-through; }
+    .tooth-btn.tratado { background: #eff6ff; border-color: #3b82f6; color: #1e40af; }
+
+    /* PDF Viewer */
+    .pdf-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #1e293b;
+      height: 68vh;
+      min-height: 440px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pdf-toolbar {
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .pdf-frame { flex: 1; width: 100%; border: none; background: #fff; }
+    .pdf-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #cbd5e1;
+      padding: 20px;
+      text-align: center;
+      font-size: 13px;
     }
 
-    /* Estados de color en cada diente real de la boca */
-    .tooth-node[data-status="caries"] .tooth-crown { fill: #ef4444; stroke: #991b1b; }
-    .tooth-node[data-status="caries"] .tooth-label { fill: #ffffff; }
-    .tooth-node[data-status="caries"] .tooth-cusp { stroke: rgba(255,255,255,0.4); }
-
-    .tooth-node[data-status="resina"] .tooth-crown { fill: #3b82f6; stroke: #1e40af; }
-    .tooth-node[data-status="resina"] .tooth-label { fill: #ffffff; }
-    .tooth-node[data-status="resina"] .tooth-cusp { stroke: rgba(255,255,255,0.4); }
-
-    .tooth-node[data-status="endodoncia"] .tooth-crown { fill: #f59e0b; stroke: #92400e; }
-    .tooth-node[data-status="endodoncia"] .tooth-label { fill: #ffffff; }
-
-    .tooth-node[data-status="corona"] .tooth-crown { fill: #10b981; stroke: #065f46; }
-    .tooth-node[data-status="corona"] .tooth-label { fill: #ffffff; }
-
-    .tooth-node[data-status="ausente"] .tooth-crown { fill: #334155; stroke: #1e293b; opacity: 0.35; }
-    .tooth-node[data-status="ausente"] .tooth-label { fill: #ffffff; opacity: 0.6; }
-
-    .anatomy-guide {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 16px; font-size: 12px; text-align: left;
-    }
-    .anatomy-guide h4 { font-size: 12px; font-weight: 600; color: var(--primary); margin-bottom: 10px; text-transform: uppercase; }
-    .guide-list { list-style: none; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
-    .guide-list li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border); padding-bottom: 4px; }
-    .guide-list b { color: var(--text); }
-
-    .legend { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 16px; flex-wrap: wrap; }
-    .legend span { display: flex; align-items: center; gap: 6px; font-weight: 500; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.1); }
-
-    .actions-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-bottom: 40px; align-items: center; }
-    .btn-drive {
-      padding: 12px 18px; border-radius: 8px; border: 1px solid var(--accent);
-      background: var(--accent-soft); color: var(--accent); font-weight: 500; font-size: 13px; text-decoration: none; display: none;
-    }
+    .status-bar { font-size: 12px; margin-top: 8px; color: var(--muted); }
+    .status-ok { color: var(--ok); font-weight: 600; }
+    .status-err { color: var(--danger); font-weight: 600; }
   </style>
 </head>
 <body>
 
-  <div id="splash-screen">
-    <svg class="logo-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
-      <path d="M20 12C14 12 10 17 10 24C10 32 14 38 16 48C17 53 20 56 22 56C25 56 26 44 32 44C38 44 39 56 42 56C44 56 47 53 48 48C50 38 54 32 54 24C54 17 50 12 44 12C39 12 36 15 32 15C28 15 25 12 20 12Z" stroke="#38bdf8"/>
-    </svg>
-    <div style="font-size: 18px; font-weight: 500; letter-spacing: 1px;">DENTAL VOICE</div>
-    <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">Expediente Clínico NOM</div>
-  </div>
-
-  <div id="login-screen">
+  <!-- MODAL LOGO -->
+  <div id="logoModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:40; align-items:center; justify-content:center; padding:16px;">
     <div class="login-card">
-      <svg style="width:36px; height:36px; margin-bottom:10px; color:#0284c7;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3">
-        <path d="M20 12C14 12 10 17 10 24C10 32 14 38 16 48C17 53 20 56 22 56C25 56 26 44 32 44C38 44 39 56 42 56C44 56 47 53 48 48C50 38 54 32 54 24C54 17 50 12 44 12C39 12 36 15 32 15C28 15 25 12 20 12Z"/>
-      </svg>
-      <h2>Acceso Clínico</h2>
-      <p>Ingresa tus credenciales médicas</p>
-      <input type="text" id="login-user" class="input-clean" placeholder="Usuario (doctor)" value="doctor">
-      <input type="password" id="login-pass" class="input-clean" placeholder="Contraseña (1234)" value="1234">
-      <button class="btn-primary" onclick="iniciarSesion()">Entrar al Consultorio</button>
-      <div id="login-error" style="color:var(--danger); font-size:12px; margin-top:10px;"></div>
+      <h3>Configurar Logo de la Clínica</h3>
+      <p>Ingresa una URL pública de imagen o sube un archivo desde tu equipo (también se incluirá en el PDF si usas URL).</p>
+      <div class="field">
+        <label>URL del Logo (https://...)</label>
+        <input type="url" id="logoUrlInput" placeholder="https://ejemplo.com/logo.png" />
+      </div>
+      <div class="field">
+        <label>O subir imagen local</label>
+        <input type="file" id="logoFileInput" accept="image/*" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn-light" onclick="quitarLogo()">Quitar logo</button>
+        <button type="button" class="btn-light" onclick="cerrarModalLogo()">Cancelar</button>
+        <button type="button" class="btn-primary" onclick="guardarLogo()">Aplicar logo</button>
+      </div>
     </div>
   </div>
 
-  <div id="app-container">
-    <aside class="sidebar">
-      <div class="brand-mini"><span>🦷 Expedientes NOM</span></div>
-      <button class="btn-new" onclick="nuevoPaciente()">+ Nueva Carpeta Paciente</button>
-      <input type="text" class="search-box" placeholder="Buscar carpeta..." onkeyup="filtrarPacientes(this.value)">
-      <div class="folder-list" id="lista-pacientes">
-        <div style="font-size:12px; color:var(--muted); text-align:center; margin-top:20px;">Cargando carpetas...</div>
+  <!-- LOGIN -->
+  <div id="loginOverlay">
+    <form class="login-card" onsubmit="handleLogin(event)">
+      <h2>DentalVoice NOM</h2>
+      <p>Inicia sesión para acceder a expedientes y PDFs en Google Drive.</p>
+      <div class="field">
+        <label>Usuario</label>
+        <input type="text" id="loginUser" required autocomplete="username" placeholder="doctor" />
       </div>
-    </aside>
-
-    <main class="main-area">
-      <div class="voice-bar">
-        <div class="voice-status">
-          <div class="orb" id="voice-orb"></div>
-          <div>
-            <div class="voice-text" id="voice-feedback">Asistente en espera. Activa el modo manos libres.</div>
-            <div class="voice-hint">Di el campo (ej. <b>"Nombre"</b>, <b>"Alergias"</b>, <b>"Guarda diente 2"</b>, <b>"Guarda diente 14 resina"</b> o <b>"Guardar"</b>)</div>
-          </div>
-        </div>
-        <button class="btn-voice-toggle" id="btn-siri" onclick="toggleSiriMode()">🎙️ Activar Modo Voz</button>
+      <div class="field">
+        <label>Contraseña</label>
+        <input type="password" id="loginPass" required autocomplete="current-password" placeholder="••••" />
       </div>
-
-      <input type="hidden" id="pac-id">
-      <input type="hidden" id="pac-folder">
-
-      <div class="section-card">
-        <div class="section-title">1. Ficha de Identificación</div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label>Nombre Completo del Paciente *</label>
-            <div class="input-wrap">
-              <input type="text" id="f-nombre" class="field-input" placeholder="Ej. Juan Pérez López">
-              <button class="mic-mini" onclick="dictarCampo('f-nombre')">🎤</button>
-            </div>
-          </div>
-          <div class="grid-2" style="gap:10px;">
-            <div class="field-group">
-              <label>Edad</label>
-              <div class="input-wrap">
-                <input type="text" id="f-edad" class="field-input" placeholder="34 años">
-                <button class="mic-mini" onclick="dictarCampo('f-edad')">🎤</button>
-              </div>
-            </div>
-            <div class="field-group">
-              <label>Sexo</label>
-              <select id="f-sexo" class="field-input">
-                <option value="Masculino">Masculino</option>
-                <option value="Femenino">Femenino</option>
-              </select>
-            </div>
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label>Teléfono / WhatsApp</label>
-            <div class="input-wrap">
-              <input type="text" id="f-telefono" class="field-input" placeholder="664 123 4567">
-              <button class="mic-mini" onclick="dictarCampo('f-telefono')">🎤</button>
-            </div>
-          </div>
-          <div class="field-group">
-            <label>Ocupación</label>
-            <div class="input-wrap">
-              <input type="text" id="f-ocupacion" class="field-input" placeholder="Ingeniero / Comerciante">
-              <button class="mic-mini" onclick="dictarCampo('f-ocupacion')">🎤</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title">2. Interrogatorio y Antecedentes Médicos</div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label>Motivo de la Consulta</label>
-            <div class="input-wrap">
-              <textarea id="f-motivo" rows="2" class="field-input"></textarea>
-              <button class="mic-mini" onclick="dictarCampo('f-motivo')">🎤</button>
-            </div>
-          </div>
-          <div class="field-group">
-            <label>Padecimiento Actual</label>
-            <div class="input-wrap">
-              <textarea id="f-padecimiento" rows="2" class="field-input"></textarea>
-              <button class="mic-mini" onclick="dictarCampo('f-padecimiento')">🎤</button>
-            </div>
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label style="color:var(--danger);">Alergias (Anestésicos, Antibióticos, Látex)</label>
-            <div class="input-wrap">
-              <input type="text" id="f-alergias" class="field-input" placeholder="Negadas / Penicilina...">
-              <button class="mic-mini" onclick="dictarCampo('f-alergias')">🎤</button>
-            </div>
-          </div>
-          <div class="field-group">
-            <label>Enfermedades Sistémicas (Diabetes, HTA, Cardiopatías)</label>
-            <div class="input-wrap">
-              <input type="text" id="f-sistemicas" class="field-input" placeholder="Ninguna / Hipertensión controlada">
-              <button class="mic-mini" onclick="dictarCampo('f-sistemicas')">🎤</button>
-            </div>
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label>Antecedentes Heredo-Familiares</label>
-            <div class="input-wrap">
-              <input type="text" id="f-heredo" class="field-input">
-              <button class="mic-mini" onclick="dictarCampo('f-heredo')">🎤</button>
-            </div>
-          </div>
-          <div class="field-group">
-            <label>Medicamentos Actuales / Embarazo</label>
-            <div class="input-wrap">
-              <input type="text" id="f-medicamentos" class="field-input">
-              <button class="mic-mini" onclick="dictarCampo('f-medicamentos')">🎤</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title">3. Exploración Física y Estomatológica</div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label>Signos Vitales (T/A, FC, FR, Temp)</label>
-            <div class="input-wrap">
-              <input type="text" id="f-signos" class="field-input" placeholder="120/80 mmHg, FC 72 lpm, 36.5°C">
-              <button class="mic-mini" onclick="dictarCampo('f-signos')">🎤</button>
-            </div>
-          </div>
-          <div class="field-group">
-            <label>Articulación Temporomandibular (ATM)</label>
-            <div class="input-wrap">
-              <input type="text" id="f-atm" class="field-input" placeholder="Sin chasquidos ni dolor a la apertura">
-              <button class="mic-mini" onclick="dictarCampo('f-atm')">🎤</button>
-            </div>
-          </div>
-        </div>
-        <div class="field-group">
-          <label>Exploración de Tejidos Blandos</label>
-          <div class="input-wrap">
-            <textarea id="f-tejidos" rows="2" class="field-input" placeholder="Mucosas hidratadas, sin lesiones aparentes..."></textarea>
-            <button class="mic-mini" onclick="dictarCampo('f-tejidos')">🎤</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title">4. Odontograma Anatómico (Toca un diente o di "Guarda diente 2")</div>
-        <div class="mouth-layout">
-          <div class="mouth-svg-wrap" id="odontograma-container"></div>
-          <div class="anatomy-guide">
-            <h4>Referencia Anatómica</h4>
-            <ul class="guide-list">
-              <li><span>Incisivos Centrales</span><b>8, 9 / 24, 25</b></li>
-              <li><span>Incisivos Laterales</span><b>7, 10 / 23, 26</b></li>
-              <li><span>Colmillos (Caninos)</span><b>6, 11 / 22, 27</b></li>
-              <li><span>Primer Premolar</span><b>5, 12 / 21, 28</b></li>
-              <li><span>Segundo Premolar</span><b>4, 13 / 20, 29</b></li>
-              <li><span>Primer Molar</span><b>3, 14 / 19, 30</b></li>
-              <li><span>Segundo Molar</span><b>2, 15 / 18, 31</b></li>
-              <li><span>Tercer Molar (Juicio)</span><b>1, 16 / 17, 32</b></li>
-            </ul>
-            <div style="margin-top:10px; font-size:11px; color:var(--accent); font-weight:500;" id="ultimo-diente-info">
-              Listo para dictar: "Guarda diente 1 al 38"
-            </div>
-          </div>
-        </div>
-        <div class="legend">
-          <span><i class="dot" style="background:#ffffff"></i> Sano</span>
-          <span><i class="dot" style="background:#ef4444"></i> Caries (Por voz)</span>
-          <span><i class="dot" style="background:#3b82f6"></i> Resina</span>
-          <span><i class="dot" style="background:#f59e0b"></i> Endodoncia</span>
-          <span><i class="dot" style="background:#10b981"></i> Corona</span>
-          <span><i class="dot" style="background:#64748b; opacity:0.4"></i> Ausente</span>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title">5. Diagnóstico, Plan de Tratamiento y Nota de Evolución</div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label>Diagnóstico Estomatológico</label>
-            <div class="input-wrap">
-              <textarea id="f-diagnostico" rows="2" class="field-input"></textarea>
-              <button class="mic-mini" onclick="dictarCampo('f-diagnostico')">🎤</button>
-            </div>
-          </div>
-          <div class="field-group">
-            <label>Plan de Tratamiento</label>
-            <div class="input-wrap">
-              <textarea id="f-plan" rows="2" class="field-input"></textarea>
-              <button class="mic-mini" onclick="dictarCampo('f-plan')">🎤</button>
-            </div>
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field-group">
-            <label>Pronóstico</label>
-            <div class="input-wrap">
-              <input type="text" id="f-pronostico" class="field-input" placeholder="Favorable">
-              <button class="mic-mini" onclick="dictarCampo('f-pronostico')">🎤</button>
-            </div>
-          </div>
-          <div class="field-group">
-            <label>Nota de Evolución y Consentimiento</label>
-            <div class="input-wrap">
-              <textarea id="f-notas" rows="2" class="field-input" placeholder="Procedimiento realizado hoy..."></textarea>
-              <button class="mic-mini" onclick="dictarCampo('f-notas')">🎤</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="actions-footer">
-        <a id="btn-open-drive" href="#" target="_blank" class="btn-drive">📁 Abrir Carpeta PDF en Drive</a>
-        <a id="btn-open-pdf" href="#" target="_blank" class="btn-drive" style="border-color:#10b981; background:#ecfdf5; color:#047857;">📄 Ver Último PDF</a>
-        <button class="btn-primary" id="btn-guardar" style="width:auto; padding: 12px 28px;" onclick="guardarDatos()">💾 Guardar Expediente y PDF</button>
-      </div>
-    </main>
+      <button type="submit" class="btn-primary" style="width:100%;">Entrar</button>
+      <div id="loginMsg" class="status-bar"></div>
+    </form>
   </div>
 
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwVOodrF6Mkv6Yp2d9J2ZTO9ouM8D6gdu1MeBzyqWmsR3p64eJJs4z0yYt0AWAVSOSm/exec";
+  <!-- ENCABEZADO -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo-box" id="headerLogoBox" onclick="abrirModalLogo()" title="Clic para cambiar logo" style="cursor:pointer;">
+        <span class="brand-fallback" id="headerLogoFallback">DV</span>
+        <img id="headerLogoImg" alt="Logo" style="display:none;" />
+      </div>
+      <div>
+        <div class="brand-title" id="clinicTitle">DentalVoice NOM-013</div>
+        <div class="brand-sub">Expediente Clínico • Google Drive PDF</div>
+      </div>
+    </div>
 
-    window.addEventListener('load', () => {
-      setTimeout(() => document.getElementById('splash-screen').classList.add('fade-out'), 1400);
-      construirBocaAnatomica();
+    <div class="top-actions">
+      <button type="button" class="btn-secondary" onclick="abrirModalLogo()">Cambiar Logo</button>
+      <button type="button" class="btn-voice" id="btnVoz" onclick="toggleDictado()">Dictar por Voz</button>
+      <button type="button" class="btn-secondary" onclick="nuevoPaciente()">+ Nuevo Paciente</button>
+      <button type="button" class="btn-secondary" onclick="cargarPacientes()">Actualizar Lista</button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="container">
+
+    <!-- COLUMNA 1: PACIENTES -->
+    <section class="card">
+      <h3>Pacientes Registrados</h3>
+      <input type="text" id="buscarPaciente" class="search-input" placeholder="Buscar por nombre o ID..." oninput="filtrarPacientes()" />
+      <div id="listaPacientes" class="patient-list">
+        <div class="status-bar">Cargando pacientes...</div>
+      </div>
+    </section>
+
+    <!-- COLUMNA 2: EXPEDIENTE -->
+    <section class="card">
+      <h3>Expediente Clínico (NOM-013)</h3>
+      <form id="expedienteForm" onsubmit="guardarExpediente(event)">
+        <div class="grid-2">
+          <div class="field">
+            <label>ID Paciente</label>
+            <input type="text" id="id" readonly placeholder="Se genera al guardar" />
+          </div>
+          <div class="field">
+            <label>Nombre Completo *</label>
+            <input type="text" id="nombre" required placeholder="Nombre y apellidos" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Edad</label>
+            <input type="text" id="edad" placeholder="Ej. 34 años" />
+          </div>
+          <div class="field">
+            <label>Sexo</label>
+            <select id="sexo">
+              <option value="">Seleccionar...</option>
+              <option value="Femenino">Femenino</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Teléfono</label>
+            <input type="text" id="telefono" placeholder="664..." />
+          </div>
+          <div class="field">
+            <label>Ocupación</label>
+            <input type="text" id="ocupacion" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Motivo de Consulta</label>
+            <input type="text" id="motivo" />
+          </div>
+          <div class="field">
+            <label>Padecimiento Actual</label>
+            <input type="text" id="padecimiento" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Alergias</label>
+            <input type="text" id="alergias" placeholder="Penicilina, anestésicos, etc." />
+          </div>
+          <div class="field">
+            <label>Enfermedades Sistémicas</label>
+            <input type="text" id="sistemicas" placeholder="Diabetes, hipertensión, etc." />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Antecedentes Heredofamiliares</label>
+            <input type="text" id="heredo" />
+          </div>
+          <div class="field">
+            <label>Medicamentos Actuales</label>
+            <input type="text" id="medicamentos" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Signos Vitales</label>
+            <input type="text" id="signos" placeholder="TA, FC, Temp..." />
+          </div>
+          <div class="field">
+            <label>ATM</label>
+            <input type="text" id="atm" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Exploración de Tejidos Blandos</label>
+          <textarea id="tejidos"></textarea>
+        </div>
+
+        <!-- ODONTOGRAMA 1 AL 38 -->
+        <div class="field">
+          <label>Odontograma (Dientes 1 al 38)</label>
+          <div class="odonto-toolbar">
+            <label style="margin:0;">Estado al hacer clic:</label>
+            <select id="estadoPincel" style="width:auto; padding:5px 8px;">
+              <option value="caries">Caries</option>
+              <option value="corona">Corona</option>
+              <option value="tratado">Tratado / Obturación</option>
+              <option value="ausente">Ausente / Extracción</option>
+              <option value="sano">Sano (Limpiar)</option>
+            </select>
+            <button type="button" class="btn-light" onclick="limpiarOdontograma()">Limpiar todo</button>
+          </div>
+          <div id="teethGrid" class="teeth-grid"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Diagnóstico</label>
+            <textarea id="diagnostico"></textarea>
+          </div>
+          <div class="field">
+            <label>Plan de Tratamiento</label>
+            <textarea id="plan"></textarea>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Pronóstico</label>
+            <input type="text" id="pronostico" />
+          </div>
+          <div class="field">
+            <label>Notas de Evolución</label>
+            <input type="text" id="notas" />
+          </div>
+        </div>
+
+        <input type="hidden" id="folderUrl" />
+        <input type="hidden" id="ultimoPdfUrl" />
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px;">
+          <button type="submit" class="btn-primary" id="btnGuardar">Guardar y Generar PDF</button>
+          <a id="btnCarpetaDrive" href="#" target="_blank" rel="noopener" class="btn-light" style="display:none;">Abrir Carpeta Drive</a>
+        </div>
+        <div id="formStatus" class="status-bar"></div>
+      </form>
+    </section>
+
+    <!-- COLUMNA 3: VISOR DE PDF EXACTO -->
+    <section class="card">
+      <h3>Visor del Expediente PDF</h3>
+      <div class="field">
+        <label>Enlace del PDF (Google Drive o URL directa)</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="pdfUrlInput" placeholder="Se llena al guardar o pega aquí un enlace PDF..." />
+          <button type="button" class="btn-primary" onclick="cargarPdfDesdeInput()">Ver</button>
+        </div>
+      </div>
+
+      <div class="pdf-box">
+        <div class="pdf-toolbar">
+          <span id="pdfInfoLabel" style="font-weight:600; color:#334155;">Sin PDF cargado</span>
+          <div style="display:flex; gap:6px;">
+            <a id="btnAbrirPdfExterno" href="#" target="_blank" rel="noopener" class="btn-light" style="padding:5px 9px; font-size:12px; display:none;">Abrir / Descargar PDF</a>
+          </div>
+        </div>
+        <div id="pdfEmptyState" class="pdf-empty">
+          Guarda un expediente para generar su PDF en Google Drive y visualizarlo exactamente aquí.
+        </div>
+        <iframe id="pdfFrame" class="pdf-frame" style="display:none;" title="Visor PDF Expediente"></iframe>
+      </div>
+      <div id="pdfStatus" class="status-bar"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. REEMPLAZA ESTA URL CON LA DE TU WEB APP DE GOOGLE APPS SCRIPT
+    // =========================================================================
+    const API_URL = 'PEGA_AQUI_TU_URL_DE_WEB_APP_APPS_SCRIPT';
+
+    let todosPacientes = [];
+    let odontogramaState = {};
+    let logoData = { url: '', dataUri: '' };
+    let recognition = null;
+    let dictando = false;
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', () => {
+      cargarLogoGuardado();
+      renderOdontograma();
+      if (sessionStorage.getItem('dental_auth') === '1') {
+        document.getElementById('loginOverlay').style.display = 'none';
+        cargarPacientes();
+      }
     });
 
-    async function iniciarSesion() {
-      const u = document.getElementById('login-user').value;
-      const p = document.getElementById('login-pass').value;
-      const errDiv = document.getElementById('login-error');
-      errDiv.innerText = 'Verificando...';
+    // ------------------ LOGO ------------------
+    function cargarLogoGuardado() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('dental_logo') || '{}');
+        logoData.url = saved.url || '';
+        logoData.dataUri = saved.dataUri || '';
+      } catch (e) {}
+      aplicarLogoVisual();
+    }
+
+    function aplicarLogoVisual() {
+      const img = document.getElementById('headerLogoImg');
+      const fallback = document.getElementById('headerLogoFallback');
+      const src = logoData.dataUri || logoData.url;
+      if (src) {
+        img.src = src;
+        img.style.display = 'block';
+        fallback.style.display = 'none';
+      } else {
+        img.removeAttribute('src');
+        img.style.display = 'none';
+        fallback.style.display = 'block';
+      }
+    }
+
+    function abrirModalLogo() {
+      document.getElementById('logoUrlInput').value = logoData.url || '';
+      document.getElementById('logoFileInput').value = '';
+      document.getElementById('logoModal').style.display = 'flex';
+    }
+
+    function cerrarModalLogo() {
+      document.getElementById('logoModal').style.display = 'none';
+    }
+
+    function guardarLogo() {
+      const urlVal = document.getElementById('logoUrlInput').value.trim();
+      const fileInput = document.getElementById('logoFileInput');
+      const file = fileInput.files && fileInput.files[0];
+
+      const finalizar = (dataUri) => {
+        logoData.url = urlVal;
+        if (dataUri !== undefined) logoData.dataUri = dataUri;
+        localStorage.setItem('dental_logo', JSON.stringify(logoData));
+        aplicarLogoVisual();
+        cerrarModalLogo();
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => finalizar(ev.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        finalizar(logoData.dataUri);
+      }
+    }
+
+    function quitarLogo() {
+      logoData = { url: '', dataUri: '' };
+      localStorage.removeItem('dental_logo');
+      aplicarLogoVisual();
+      cerrarModalLogo();
+    }
+
+    // ------------------ LOGIN & API ------------------
+    async function handleLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const msg = document.getElementById('loginMsg');
+      msg.textContent = 'Verificando...';
+
+      if (!API_URL || API_URL.includes('PEGA_AQUI')) {
+        msg.className = 'status-bar status-err';
+        msg.textContent = 'Configura primero API_URL en el código HTML.';
+        return;
+      }
 
       try {
-        const resp = await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'login', user: u, pass: p })
+          body: JSON.stringify({ action: 'login', user, pass })
         });
-        const res = await resp.json();
-        if (res.ok) {
-          document.getElementById('login-screen').style.display = 'none';
-          document.getElementById('app-container').style.display = 'grid';
-          cargarListaPacientes();
+        const data = await res.json();
+        if (data.ok) {
+          sessionStorage.setItem('dental_auth', '1');
+          document.getElementById('loginOverlay').style.display = 'none';
+          cargarPacientes();
         } else {
-          errDiv.innerText = res.msg;
+          msg.className = 'status-bar status-err';
+          msg.textContent = data.msg || 'Credenciales incorrectas';
         }
-      } catch (e) {
-        errDiv.innerText = 'Error de conexión con Google Drive/Sheets.';
+      } catch (err) {
+        msg.className = 'status-bar status-err';
+        msg.textContent = 'Error de conexión: ' + err.message;
       }
     }
 
-    const estadosDiente = ['sano', 'caries', 'resina', 'endodoncia', 'corona', 'ausente'];
-    let odontogramaState = {};
-
-    const nombresAnatomicos = {
-      1: 'Tercer Molar Sup. Der.', 2: 'Segundo Molar Sup. Der.', 3: 'Primer Molar Sup. Der.',
-      4: 'Segundo Premolar Sup. Der.', 5: 'Primer Premolar Sup. Der.', 6: 'Colmillo Sup. Der.',
-      7: 'Incisivo Lateral Sup. Der.', 8: 'Incisivo Central Sup. Der.',
-      9: 'Incisivo Central Sup. Izq.', 10: 'Incisivo Lateral Sup. Izq.', 11: 'Colmillo Sup. Izq.',
-      12: 'Primer Premolar Sup. Izq.', 13: 'Segundo Premolar Sup. Izq.', 14: 'Primer Molar Sup. Izq.',
-      15: 'Segundo Molar Sup. Izq.', 16: 'Tercer Molar Sup. Izq.',
-      17: 'Tercer Molar Inf. Izq.', 18: 'Segundo Molar Inf. Izq.', 19: 'Primer Molar Inf. Izq.',
-      20: 'Segundo Premolar Inf. Izq.', 21: 'Primer Premolar Inf. Izq.', 22: 'Colmillo Inf. Izq.',
-      23: 'Incisivo Lateral Inf. Izq.', 24: 'Incisivo Central Inf. Izq.',
-      25: 'Incisivo Central Inf. Der.', 26: 'Incisivo Lateral Inf. Der.', 27: 'Colmillo Inf. Der.',
-      28: 'Primer Premolar Inf. Der.', 29: 'Segundo Premolar Inf. Der.', 30: 'Primer Molar Inf. Der.',
-      31: 'Segundo Molar Inf. Der.', 32: 'Tercer Molar Inf. Der.'
-    };
-
-    function construirBocaAnatomica() {
-      const cx = 220;
-      // Arcada superior (1 al 16) en herradura anatómica
-      const upperAngles = [-172, -158, -144, -131, -119, -108, -98, -92, -88, -82, -72, -61, -49, -36, -22, -8];
-      // Arcada inferior (32 al 17) en herradura anatómica
-      const lowerAngles = [172, 158, 144, 131, 119, 108, 98, 92, 88, 82, 72, 61, 49, 36, 22, 8];
-
-      let teethMarkup = '';
-
-      const renderOvalTooth = (num, angleDeg, cy, rx, ry) => {
-        const rad = angleDeg * Math.PI / 180;
-        const x = cx + rx * Math.cos(rad);
-        const y = cy + ry * Math.sin(rad);
-        // Tamaño anatómico según tipo de diente (molares más anchos, incisivos más delgados)
-        const pos = num <= 16 ? num : (33 - num);
-        let w = 22, h = 20;
-        if (pos <= 3 || pos >= 14) { w = 26; h = 23; } // Molares
-        else if (pos === 4 || pos === 5 || pos === 12 || pos === 13) { w = 21; h = 20; } // Premolares
-        else if (pos === 6 || pos === 11) { w = 19; h = 21; } // Colmillos
-        else if (pos === 7 || pos === 10) { w = 17; h = 20; } // Incisivos laterales
-        else { w = 20; h = 22; } // Incisivos centrales
-
-        const rot = angleDeg + 90;
-        return `
-          <g class="tooth-node" id="tooth-${num}" data-status="sano" onclick="ciclarDiente(${num})" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
-            <g transform="rotate(${rot})">
-              <rect class="tooth-crown" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="6" ry="7" />
-              <line class="tooth-cusp" x1="${-w/4}" y1="0" x2="${w/4}" y2="0" />
-            </g>
-            <text class="tooth-label" x="0" y="0.5">${num}</text>
-          </g>
-        `;
-      };
-
-      // Dientes superiores 1..16
-      for (let i = 0; i < 16; i++) {
-        teethMarkup += renderOvalTooth(i + 1, upperAngles[i], 210, 148, 162);
-      }
-      // Dientes inferiores 32..17
-      for (let i = 0; i < 16; i++) {
-        teethMarkup += renderOvalTooth(32 - i, lowerAngles[i], 270, 142, 162);
-      }
-
-      document.getElementById('odontograma-container').innerHTML = `
-        <svg id="mouth-svg" viewBox="0 0 440 480" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <radialGradient id="oralCavity" cx="50%" cy="50%" r="55%">
-              <stop offset="0%" stop-color="#4c0519"/>
-              <stop offset="65%" stop-color="#881337"/>
-              <stop offset="100%" stop-color="#be123c"/>
-            </radialGradient>
-            <radialGradient id="gumGrad" cx="50%" cy="50%" r="52%">
-              <stop offset="0%" stop-color="#fda4af"/>
-              <stop offset="80%" stop-color="#fb7185"/>
-              <stop offset="100%" stop-color="#f43f5e"/>
-            </radialGradient>
-            <radialGradient id="tongueGrad" cx="50%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#fb7185"/>
-              <stop offset="100%" stop-color="#e11d48"/>
-            </radialGradient>
-          </defs>
-
-          <!-- Contorno exterior de labios / encía -->
-          <ellipse cx="220" cy="240" rx="192" ry="228" fill="url(#gumGrad)" opacity="0.28"/>
-          <ellipse cx="220" cy="240" rx="172" ry="206" fill="url(#gumGrad)"/>
-
-          <!-- Cavidad bucal interna -->
-          <ellipse cx="220" cy="240" rx="132" ry="166" fill="url(#oralCavity)"/>
-
-          <!-- Paladar y úvula (campanilla) -->
-          <path d="M 155 155 Q 220 125 285 155 Q 265 205 232 200 Q 220 228 208 200 Q 175 205 155 155 Z" fill="#e11d48" opacity="0.65"/>
-
-          <!-- Lengua en la mitad inferior -->
-          <path d="M 135 285 Q 220 245 305 285 Q 295 385 220 392 Q 145 385 135 285 Z" fill="url(#tongueGrad)"/>
-          <line x1="220" y1="272" x2="220" y2="365" stroke="#be123c" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
-
-          <!-- Etiquetas guía Superior / Inferior -->
-          <text x="220" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">ARCADA SUPERIOR (1 - 16)</text>
-          <text x="220" y="468" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">ARCADA INFERIOR (17 - 32)</text>
-
-          <!-- Los 32 dientes interactivos -->
-          ${teethMarkup}
-        </svg>
-      `;
-    }
-
-    function ciclarDiente(num, estadoForzado = null) {
-      // Si dictan del 33 al 38, lo mapeamos al molar equivalente para pintarlo visualmente
-      let visualNum = num;
-      if (num > 32 && num <= 38) visualNum = num - 6;
-
-      const el = document.getElementById(`tooth-${visualNum}`);
-      if (!el) return;
-      let next = estadoForzado;
-      if (!next) {
-        const curr = el.getAttribute('data-status');
-        next = estadosDiente[(estadosDiente.indexOf(curr) + 1) % estadosDiente.length];
-      }
-      el.setAttribute('data-status', next);
-      odontogramaState[num] = next;
-
-      const infoBox = document.getElementById('ultimo-diente-info');
-      if (infoBox) {
-        const desc = nombresAnatomicos[visualNum] || `Pieza #${num}`;
-        infoBox.innerText = `🦷 Diente #${num} (${desc}): ${next.toUpperCase()}`;
+    async function cargarPacientes() {
+      const cont = document.getElementById('listaPacientes');
+      cont.innerHTML = '<div class="status-bar">Consultando Google Sheets...</div>';
+      try {
+        const res = await fetch(`${API_URL}?action=getPacientes`);
+        const lista = await res.json();
+        todosPacientes = Array.isArray(lista) ? lista : [];
+        renderListaPacientes(todosPacientes);
+      } catch (err) {
+        cont.innerHTML = `<div class="status-bar status-err">Error al cargar: ${err.message}</div>`;
       }
     }
 
-    function convertirPalabrasANumero(texto) {
-      const mapa = {
-        'uno': '1', 'dos': '2', 'tres': '3', 'cuatro': '4', 'cinco': '5',
-        'seis': '6', 'siete': '7', 'ocho': '8', 'nueve': '9', 'diez': '10',
-        'once': '11', 'doce': '12', 'trece': '13', 'catorce': '14', 'quince': '15',
-        'dieciséis': '16', 'dieciseis': '16', 'diecisiete': '17', 'dieciocho': '18',
-        'diecinueve': '19', 'veinte': '20', 'veintiuno': '21', 'veintidós': '22',
-        'veintidos': '22', 'veintitrés': '23', 'veintitres': '23', 'veinticuatro': '24',
-        'veinticinco': '25', 'veintiséis': '26', 'veintiseis': '26', 'veintisiete': '27',
-        'veintiocho': '28', 'veintinueve': '29', 'treinta': '30'
-      };
-      return texto.replace(/\b([a-záéíóú]+)\b/gi, (m) => mapa[m.toLowerCase()] || m);
+    function filtrarPacientes() {
+      const q = document.getElementById('buscarPaciente').value.toLowerCase().trim();
+      if (!q) return renderListaPacientes(todosPacientes);
+      const filtrados = todosPacientes.filter(p =>
+        String(p.nombre || '').toLowerCase().includes(q) ||
+        String(p.id || '').toLowerCase().includes(q)
+      );
+      renderListaPacientes(filtrados);
     }
 
-    let recognition;
-    let siriActivo = false;
-    let campoActivoId = 'f-nombre';
-
-    const comandosCampos = {
-      'nombre': 'f-nombre', 'edad': 'f-edad', 'teléfono': 'f-telefono', 'ocupación': 'f-ocupacion',
-      'motivo': 'f-motivo', 'padecimiento': 'f-padecimiento', 'alergias': 'f-alergias',
-      'enfermedades': 'f-sistemicas', 'antecedentes': 'f-heredo', 'medicamentos': 'f-medicamentos',
-      'signos': 'f-signos', 'articulación': 'f-atm', 'tejidos': 'f-tejidos',
-      'diagnóstico': 'f-diagnostico', 'plan': 'f-plan', 'pronóstico': 'f-pronostico', 'nota': 'f-notas'
-    };
-
-    function hablar(texto) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(texto);
-      utter.lang = 'es-MX';
-      utter.rate = 1.1;
-      window.speechSynthesis.speak(utter);
-    }
-
-    function enfocarCampo(id) {
-      document.querySelectorAll('.field-input').forEach(el => el.classList.remove('voice-focused'));
-      const target = document.getElementById(id);
-      if (target) {
-        campoActivoId = id;
-        target.classList.add('voice-focused');
-        target.focus();
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-
-    function toggleSiriMode() {
-      const feedback = document.getElementById('voice-feedback');
-      const orb = document.getElementById('voice-orb');
-      const btn = document.getElementById('btn-siri');
-
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return alert("Abre este archivo en Google Chrome.");
-
-      if (siriActivo) {
-        siriActivo = false;
-        if (recognition) recognition.stop();
-        btn.classList.remove('active');
-        btn.innerText = '🎙️ Activar Modo Voz';
-        orb.classList.remove('listening');
-        feedback.innerText = 'Modo voz desactivado.';
-        return;
-      }
-
-      siriActivo = true;
-      btn.classList.add('active');
-      btn.innerText = '⏹ Detener Voz';
-      orb.classList.add('listening');
-      feedback.innerText = '🟢 Escuchando... Di "Guarda diente 2", "Nombre", "Alergias", "Guardar", etc.';
-      enfocarCampo('f-nombre');
-      hablar("Te escucho");
-
-      recognition = new SpeechRecognition();
-      recognition.lang = 'es-MX';
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onresult = (event) => {
-        let interim = '';
-        let finalTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
-          else interim += event.results[i][0].transcript;
-        }
-        if (interim) feedback.innerText = `🎙️ Oyendo: "${interim}..."`;
-        if (!finalTranscript) return;
-
-        const transcript = finalTranscript.trim();
-        const lowerNormalizado = convertirPalabrasANumero(transcript.toLowerCase());
-        feedback.innerText = `✅ Procesado: "${transcript}"`;
-
-        // Comando clave "guarda diente [1 al 38]"
-        const matchGuardaDiente = lowerNormalizado.match(/(?:guarda|guardar|marca|marcar)?\s*diente\s+(\d{1,2})(?:\s+(sano|caries|resina|endodoncia|corona|ausente))?/);
-        if (matchGuardaDiente) {
-          const num = parseInt(matchGuardaDiente[1]);
-          if (num >= 1 && num <= 38) {
-            const est = matchGuardaDiente[2] || 'caries';
-            ciclarDiente(num, est);
-            const mouthSvg = document.getElementById('mouth-svg');
-            if (mouthSvg) mouthSvg.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            feedback.innerText = `🦷 Diente ${num} pintado (${est.toUpperCase()})`;
-            hablar(`Diente ${num} guardado`);
-            return;
-          }
-        }
-
-        if (lowerNormalizado === 'guardar' || lowerNormalizado === 'guardar expediente') {
-          hablar("Guardando expediente y generando PDF");
-          guardarDatos();
-          return;
-        }
-
-        for (let clave in comandosCampos) {
-          if (lowerNormalizado === clave || lowerNormalizado.startsWith('ir a ' + clave) || lowerNormalizado.startsWith('campo ' + clave)) {
-            enfocarCampo(comandosCampos[clave]);
-            hablar(clave);
-            return;
-          }
-        }
-
-        if (lowerNormalizado === 'siguiente') {
-          const keys = Object.values(comandosCampos);
-          const idx = keys.indexOf(campoActivoId);
-          enfocarCampo(keys[(idx + 1) % keys.length]);
-          hablar("Siguiente");
-          return;
-        }
-
-        const input = document.getElementById(campoActivoId);
-        if (input) input.value = input.value ? input.value + ' ' + transcript : transcript;
-      };
-
-      recognition.onend = () => { if (siriActivo) try { recognition.start(); } catch (e) {} };
-      recognition.start();
-    }
-
-    function dictarCampo(id) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      enfocarCampo(id);
-      const rec = new SpeechRecognition();
-      rec.lang = 'es-MX';
-      document.getElementById('voice-orb').classList.add('listening');
-      rec.onresult = (e) => {
-        const txt = e.results[0][0].transcript;
-        const el = document.getElementById(id);
-        el.value = el.value ? el.value + ' ' + txt : txt;
-      };
-      rec.onend = () => document.getElementById('voice-orb').classList.remove('listening');
-      rec.start();
-    }
-
-    let listaGlobal = [];
-
-    async function cargarListaPacientes() {
-      const resp = await fetch(`${API_URL}?action=getPacientes`);
-      listaGlobal = await resp.json();
-      renderizarCarpetas(listaGlobal);
-    }
-
-    function renderizarCarpetas(lista) {
-      const cont = document.getElementById('lista-pacientes');
+    function renderListaPacientes(lista) {
+      const cont = document.getElementById('listaPacientes');
       if (!lista.length) {
-        cont.innerHTML = '<div style="font-size:12px; color:var(--muted); text-align:center;">Sin pacientes registrados</div>';
+        cont.innerHTML = '<div class="status-bar">No hay pacientes registrados.</div>';
         return;
       }
-      cont.innerHTML = lista.map(p => `
-        <div class="folder-item" onclick='cargarPaciente(${JSON.stringify(p)})'>
-          <span>📁 ${p.nombre || 'Sin nombre'}</span>
-          <span style="font-size:11px; color:var(--muted);">${p.id}</span>
-        </div>
-      `).join('');
+      cont.innerHTML = '';
+      lista.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'patient-item';
+        div.innerHTML = `
+          <div class="patient-name">${escapeHtml(p.nombre || 'Sin nombre')}</div>
+          <div class="patient-meta">${escapeHtml(p.id || '')} • ${escapeHtml(p.fecha || '')}</div>
+        `;
+        div.onclick = () => seleccionarPaciente(p, div);
+        cont.appendChild(div);
+      });
     }
 
-    function filtrarPacientes(q) {
-      renderizarCarpetas(listaGlobal.filter(p => p.nombre.toLowerCase().includes(q.toLowerCase())));
+    function seleccionarPaciente(p, element) {
+      document.querySelectorAll('.patient-item').forEach(el => el.classList.remove('active'));
+      if (element) element.classList.add('active');
+
+      document.getElementById('id').value = p.id || '';
+      document.getElementById('nombre').value = p.nombre || '';
+      document.getElementById('edad').value = p.edad || '';
+      document.getElementById('sexo').value = p.sexo || '';
+      document.getElementById('telefono').value = p.telefono || '';
+      document.getElementById('ocupacion').value = p.ocupacion || '';
+      document.getElementById('motivo').value = p.motivo || '';
+      document.getElementById('padecimiento').value = p.padecimiento || '';
+      document.getElementById('alergias').value = p.alergias || '';
+      document.getElementById('sistemicas').value = p.sistemicas || '';
+      document.getElementById('heredo').value = p.heredo || '';
+      document.getElementById('medicamentos').value = p.medicamentos || '';
+      document.getElementById('signos').value = p.signos || '';
+      document.getElementById('atm').value = p.atm || '';
+      document.getElementById('tejidos').value = p.tejidos || '';
+      document.getElementById('diagnostico').value = p.diagnostico || '';
+      document.getElementById('plan').value = p.plan || '';
+      document.getElementById('pronostico').value = p.pronostico || '';
+      document.getElementById('notas').value = p.notas || '';
+      document.getElementById('folderUrl').value = p.folderUrl || '';
+
+      const btnCarpeta = document.getElementById('btnCarpetaDrive');
+      if (p.folderUrl) {
+        btnCarpeta.href = p.folderUrl;
+        btnCarpeta.style.display = 'inline-flex';
+      } else {
+        btnCarpeta.style.display = 'none';
+      }
+
+      try {
+        odontogramaState = JSON.parse(p.odontograma || '{}') || {};
+      } catch (e) {
+        odontogramaState = {};
+      }
+      renderOdontograma();
+
+      // Si el paciente tenía un PDF guardado en caché local o en enlace
+      const pdfGuardado = localStorage.getItem('pdf_pac_' + p.id) || '';
+      if (pdfGuardado) {
+        mostrarPdfExacto(pdfGuardado, `PDF de ${p.nombre || p.id}`);
+      } else {
+        limpiarVisorPdf('Selecciona o guarda para generar y mostrar el PDF exacto de este paciente.');
+      }
     }
 
     function nuevoPaciente() {
-      document.getElementById('pac-id').value = '';
-      document.getElementById('pac-folder').value = '';
-      document.getElementById('btn-open-drive').style.display = 'none';
-      document.getElementById('btn-open-pdf').style.display = 'none';
-      document.querySelectorAll('.field-input').forEach(el => { if(el.tagName !== 'SELECT') el.value = ''; });
+      document.getElementById('expedienteForm').reset();
+      document.getElementById('id').value = '';
+      document.getElementById('folderUrl').value = '';
+      document.getElementById('btnCarpetaDrive').style.display = 'none';
+      document.getElementById('formStatus').textContent = '';
       odontogramaState = {};
-      construirBocaAnatomica();
-      enfocarCampo('f-nombre');
+      renderOdontograma();
+      limpiarVisorPdf('Listo para crear un nuevo expediente.');
     }
 
-    function cargarPaciente(p) {
-      document.getElementById('pac-id').value = p.id;
-      document.getElementById('pac-folder').value = p.folderUrl;
-      document.getElementById('f-nombre').value = p.nombre;
-      document.getElementById('f-edad').value = p.edad;
-      document.getElementById('f-sexo').value = p.sexo;
-      document.getElementById('f-telefono').value = p.telefono;
-      document.getElementById('f-ocupacion').value = p.ocupacion;
-      document.getElementById('f-motivo').value = p.motivo;
-      document.getElementById('f-padecimiento').value = p.padecimiento;
-      document.getElementById('f-heredo').value = p.heredo;
-      document.getElementById('f-alergias').value = p.alergias;
-      document.getElementById('f-sistemicas').value = p.sistemicas;
-      document.getElementById('f-medicamentos').value = p.medicamentos;
-      document.getElementById('f-signos').value = p.signos;
-      document.getElementById('f-tejidos').value = p.tejidos;
-      document.getElementById('f-atm').value = p.atm;
-      document.getElementById('f-diagnostico').value = p.diagnostico;
-      document.getElementById('f-plan').value = p.plan;
-      document.getElementById('f-pronostico').value = p.pronostico;
-      document.getElementById('f-notas').value = p.notas;
-
-      const btnDrive = document.getElementById('btn-open-drive');
-      if (p.folderUrl) {
-        btnDrive.href = p.folderUrl;
-        btnDrive.style.display = 'inline-block';
+    // ------------------ ODONTOGRAMA ------------------
+    function renderOdontograma() {
+      const grid = document.getElementById('teethGrid');
+      grid.innerHTML = '';
+      for (let d = 1; d <= 38; d++) {
+        const estado = odontogramaState[d] || 'sano';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tooth-btn ${estado !== 'sano' ? estado : ''}`;
+        btn.innerHTML = `#${d}<span>${estado === 'sano' ? 'Sano' : estado}</span>`;
+        btn.onclick = () => {
+          const pincel = document.getElementById('estadoPincel').value;
+          if (pincel === 'sano') {
+            delete odontogramaState[d];
+          } else {
+            odontogramaState[d] = pincel;
+          }
+          renderOdontograma();
+        };
+        grid.appendChild(btn);
       }
-      document.getElementById('btn-open-pdf').style.display = 'none';
-
-      construirBocaAnatomica();
-      odontogramaState = p.odontograma ? JSON.parse(p.odontograma) : {};
-      for (let num in odontogramaState) ciclarDiente(num, odontogramaState[num]);
     }
 
-    async function guardarDatos() {
+    function limpiarOdontograma() {
+      odontogramaState = {};
+      renderOdontograma();
+    }
+
+    // ------------------ GUARDAR & PDF EXACTO ------------------
+    async function guardarExpediente(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnGuardar');
+      const status = document.getElementById('formStatus');
+      btn.disabled = true;
+      btn.textContent = 'Guardando y generando PDF...';
+      status.className = 'status-bar';
+      status.textContent = 'Enviando información a Google Sheets y Google Drive...';
+
       const payload = {
-        id: document.getElementById('pac-id').value,
-        folderUrl: document.getElementById('pac-folder').value,
-        nombre: document.getElementById('f-nombre').value,
-        edad: document.getElementById('f-edad').value,
-        sexo: document.getElementById('f-sexo').value,
-        telefono: document.getElementById('f-telefono').value,
-        ocupacion: document.getElementById('f-ocupacion').value,
-        motivo: document.getElementById('f-motivo').value,
-        padecimiento: document.getElementById('f-padecimiento').value,
-        heredo: document.getElementById('f-heredo').value,
-        alergias: document.getElementById('f-alergias').value,
-        sistemicas: document.getElementById('f-sistemicas').value,
-        medicamentos: document.getElementById('f-medicamentos').value,
-        signos: document.getElementById('f-signos').value,
-        tejidos: document.getElementById('f-tejidos').value,
-        atm: document.getElementById('f-atm').value,
+        id: document.getElementById('id').value.trim(),
+        nombre: document.getElementById('nombre').value.trim(),
+        edad: document.getElementById('edad').value.trim(),
+        sexo: document.getElementById('sexo').value,
+        telefono: document.getElementById('telefono').value.trim(),
+        ocupacion: document.getElementById('ocupacion').value.trim(),
+        motivo: document.getElementById('motivo').value.trim(),
+        padecimiento: document.getElementById('padecimiento').value.trim(),
+        alergias: document.getElementById('alergias').value.trim(),
+        sistemicas: document.getElementById('sistemicas').value.trim(),
+        heredo: document.getElementById('heredo').value.trim(),
+        medicamentos: document.getElementById('medicamentos').value.trim(),
+        signos: document.getElementById('signos').value.trim(),
+        atm: document.getElementById('atm').value.trim(),
+        tejidos: document.getElementById('tejidos').value.trim(),
         odontograma: JSON.stringify(odontogramaState),
-        diagnostico: document.getElementById('f-diagnostico').value,
-        plan: document.getElementById('f-plan').value,
-        pronostico: document.getElementById('f-pronostico').value,
-        notas: document.getElementById('f-notas').value
+        diagnostico: document.getElementById('diagnostico').value.trim(),
+        plan: document.getElementById('plan').value.trim(),
+        pronostico: document.getElementById('pronostico').value.trim(),
+        notas: document.getElementById('notas').value.trim(),
+        folderUrl: document.getElementById('folderUrl').value.trim(),
+        logoUrl: logoData.url || ''
       };
 
-      if (!payload.nombre) return alert("El nombre del paciente es obligatorio por norma.");
-
-      const btnGuardar = document.getElementById('btn-guardar');
-      btnGuardar.disabled = true;
-      btnGuardar.innerText = '⏳ Guardando y generando PDF...';
-
       try {
-        const resp = await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: 'POST',
           body: JSON.stringify({ action: 'guardar', payload })
         });
-        const res = await resp.json();
-        if (res.ok) {
-          document.getElementById('pac-id').value = res.id;
-          document.getElementById('pac-folder').value = res.folderUrl;
+        const data = await res.json();
 
-          const btnDrive = document.getElementById('btn-open-drive');
-          btnDrive.href = res.folderUrl;
-          btnDrive.style.display = 'inline-block';
-
-          if (res.pdfUrl) {
-            const btnPdf = document.getElementById('btn-open-pdf');
-            btnPdf.href = res.pdfUrl;
-            btnPdf.innerText = `📄 Ver PDF v${res.version}`;
-            btnPdf.style.display = 'inline-block';
-          }
-
-          alert(`✅ Expediente guardado en Drive como PDF (Versión #${res.version}).`);
-          cargarListaPacientes();
+        if (!data.ok) {
+          throw new Error(data.msg || 'No se pudo guardar el expediente.');
         }
-      } catch (e) {
-        alert("Error al guardar en Drive. Revisa tu conexión.");
+
+        document.getElementById('id').value = data.id;
+        document.getElementById('folderUrl').value = data.folderUrl || '';
+        document.getElementById('ultimoPdfUrl').value = data.pdfUrl || '';
+
+        if (data.folderUrl) {
+          const btnCarpeta = document.getElementById('btnCarpetaDrive');
+          btnCarpeta.href = data.folderUrl;
+          btnCarpeta.style.display = 'inline-flex';
+        }
+
+        if (data.pdfUrl) {
+          localStorage.setItem('pdf_pac_' + data.id, data.pdfUrl);
+          mostrarPdfExacto(data.pdfUrl, `${payload.nombre} (Versión #${data.version || 1})`);
+        }
+
+        status.className = 'status-bar status-ok';
+        status.textContent = `Guardado correctamente (ID: ${data.id} • PDF Versión #${data.version}).`;
+        await cargarPacientes();
+      } catch (err) {
+        status.className = 'status-bar status-err';
+        status.textContent = 'Error al guardar: ' + err.message;
       } finally {
-        btnGuardar.disabled = false;
-        btnGuardar.innerText = '💾 Guardar Expediente y PDF';
+        btn.disabled = false;
+        btn.textContent = 'Guardar y Generar PDF';
       }
+    }
+
+    function convertirUrlDriveAEmbed(url) {
+      const limpia = String(url || '').trim();
+      if (!limpia) return '';
+      // Coincide con https://drive.google.com/file/d/FILE_ID/view...
+      const mFile = limpia.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (mFile && mFile[1]) {
+        return `https://drive.google.com/file/d/${mFile[1]}/preview`;
+      }
+      // Coincide con ?id=FILE_ID o &id=FILE_ID
+      const mId = limpia.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (mId && mId[1]) {
+        return `https://drive.google.com/file/d/${mId[1]}/preview`;
+      }
+      return limpia;
+    }
+
+    function mostrarPdfExacto(url, etiqueta = 'PDF Generado') {
+      const embedUrl = convertirUrlDriveAEmbed(url);
+      if (!embedUrl) return;
+
+      document.getElementById('pdfUrlInput').value = url;
+      document.getElementById('pdfInfoLabel').textContent = etiqueta;
+
+      const btnExt = document.getElementById('btnAbrirPdfExterno');
+      btnExt.href = url;
+      btnExt.style.display = 'inline-flex';
+
+      const empty = document.getElementById('pdfEmptyState');
+      const frame = document.getElementById('pdfFrame');
+      empty.style.display = 'none';
+      frame.style.display = 'block';
+      frame.src = embedUrl;
+
+      document.getElementById('pdfStatus').className = 'status-bar status-ok';
+      document.getElementById('pdfStatus').textContent = 'Mostrando el PDF exacto generado en Google Drive.';
+    }
+
+    function cargarPdfDesdeInput() {
+      const val = document.getElementById('pdfUrlInput').value.trim();
+      if (!val) {
+        limpiarVisorPdf('Ingresa o pega una URL de PDF para visualizar.');
+        return;
+      }
+      mostrarPdfExacto(val, 'Vista previa PDF');
+    }
+
+    function limpiarVisorPdf(mensaje) {
+      document.getElementById('pdfUrlInput').value = '';
+      document.getElementById('pdfInfoLabel').textContent = 'Sin PDF cargado';
+      document.getElementById('btnAbrirPdfExterno').style.display = 'none';
+      const frame = document.getElementById('pdfFrame');
+      frame.src = '';
+      frame.style.display = 'none';
+      const empty = document.getElementById('pdfEmptyState');
+      empty.style.display = 'flex';
+      empty.textContent = mensaje || 'Sin PDF cargado.';
+      document.getElementById('pdfStatus').textContent = '';
+    }
+
+    // ------------------ DICTADO POR VOZ ------------------
+    function toggleDictado() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert('Tu navegador no soporta reconocimiento de voz Web Speech API. Usa Chrome o Edge.');
+        return;
+      }
+      const btn = document.getElementById('btnVoz');
+      if (dictando && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRec();
+      recognition.lang = 'es-MX';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        dictando = true;
+        btn.classList.add('listening');
+        btn.textContent = 'Escuchando...';
+      };
+      recognition.onresult = (event) => {
+        const texto = event.results[0][0].transcript;
+        const activo = document.activeElement;
+        if (activo && (activo.tagName === 'INPUT' || activo.tagName === 'TEXTAREA') && !activo.readOnly) {
+          activo.value = (activo.value ? activo.value + ' ' : '') + texto;
+        } else {
+          const notas = document.getElementById('notas');
+          notas.value = (notas.value ? notas.value + ' ' : '') + texto;
+        }
+      };
+      recognition.onend = () => {
+        dictando = false;
+        btn.classList.remove('listening');
+        btn.textContent = 'Dictar por Voz';
+      };
+      recognition.start();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
   </script>
 </body>
